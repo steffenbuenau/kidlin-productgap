@@ -18,7 +18,7 @@
       "value": "mcr.microsoft.com/aci/skr@sha256:1c02119f483aadafc6cf7d90917dc101eb77cb4af871d32f5df73c9b50f621c1"
     },
     "caddyImage": {
-      "value": "docker.io/library/caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
+      "value": "public.ecr.aws/docker/library/caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
     }
   }
 }
