@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "parameters": {
     "name": { "value": "kidlin-cleanroom" },
-    "location": { "value": "westeurope" },
+    "location": { "value": "northeurope" },
     "dnsLabel": { "value": "kidlin-productgap" },
     "proxyImage": { "value": "ghcr.io/edgelesssys/privatemode/privatemode-proxy@sha256:a9ed696de934ae86b38698c54173d38bc731341d67bd45165536adf0c3593521" },
     "skrImage": { "value": "mcr.microsoft.com/aci/skr@sha256:1c02119f483aadafc6cf7d90917dc101eb77cb4af871d32f5df73c9b50f621c1" },

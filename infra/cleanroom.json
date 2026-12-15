@@ -6,7 +6,7 @@
   },
   "parameters": {
     "name": { "type": "string", "defaultValue": "kidlin-cleanroom" },
-    "location": { "type": "string", "defaultValue": "westeurope" },
+    "location": { "type": "string", "defaultValue": "northeurope" },
     "dnsLabel": { "type": "string", "defaultValue": "kidlin-cleanroom" },
     "identityId": { "type": "string", "defaultValue": "" },
     "appImage": { "type": "string", "defaultValue": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:0000000000000000000000000000000000000000000000000000000000000000" },
@@ -51,7 +51,7 @@
               "environmentVariables": [
                 { "name": "ATTESTATION_MODE", "value": "skr" },
                 { "name": "SKR_PORT", "value": "8284" },
-                { "name": "MAA_ENDPOINT", "value": "sharedweu.weu.attest.azure.net" },
+                { "name": "MAA_ENDPOINT", "value": "sharedneu.neu.attest.azure.net" },
                 { "name": "REQUIRE_SEALED", "value": "1" },
                 { "name": "LLM_BASE_URL", "value": "http://127.0.0.1:8085/v1" },
                 { "name": "LLM_MODEL", "value": "glm-latest" },

@@ -1,5 +1,5 @@
 {
-  "maaIssuer": "https://sharedweu.weu.attest.azure.net",
+  "maaIssuer": "https://sharedneu.neu.attest.azure.net",
   "releases": [
     {
       "tag": "cleanroom-2fd0f273c446",

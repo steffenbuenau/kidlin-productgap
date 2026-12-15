@@ -5,7 +5,7 @@
 #   less setup.sh        # read it first
 #   bash setup.sh <subscription-id>
 #
-# It creates, in West Europe:
+# It creates, in North Europe (West Europe does not accept new subscriptions):
 #   - resource group rg-kidlin-productgap
 #   - a user-assigned identity that GitHub Actions uses to deploy (OIDC, no stored password),
 #     trusted only for pushes to main of steffenbuenau/kidlin-productgap
@@ -16,7 +16,7 @@
 set -euo pipefail
 
 SUB="${1:?Usage: bash setup.sh <subscription-id>}"
-LOCATION="${LOCATION:-westeurope}"
+LOCATION="${LOCATION:-northeurope}"
 RG="rg-kidlin-productgap"
 REPO="steffenbuenau/kidlin-productgap"
 DEPLOY_ID="id-kidlin-deploy"

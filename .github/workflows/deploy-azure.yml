@@ -1,4 +1,4 @@
-# Deploys the clean room as an Azure confidential container group (West Europe).
+# Deploys the clean room as an Azure confidential container group (North Europe; West Europe is closed to new subscriptions).
 # Manual only. Needs the repo variables AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and
 # AZURE_CLIENT_ID from infra/azure-setup.sh. Signs in with GitHub OIDC, so no
 # Azure secret is stored anywhere.
