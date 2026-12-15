@@ -87,7 +87,7 @@
           {
             "name": "privatemode-key",
             "secret": {
-              "key": "[base64(parameters('privatemodeApiKey'))]"
+              "privatemode": "[base64(parameters('privatemodeApiKey'))]"
             }
           },
           {
