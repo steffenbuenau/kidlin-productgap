@@ -6,6 +6,8 @@ Every software acquisition needs a product feature comparison: where do the buye
 
 Kidlin ProductGap is a neutral clean room for M&A practitioners. Both sides upload their product material, an anonymous product review prompt runs, and only the report comes out. Neither side sees the other's files, and all uploads are destroyed after the analysis. A comparison that used to take weeks of back and forth can be done in an afternoon.
 
+**Live demo:** https://steffenbuenau.github.io/kidlin-productgap/ (runs entirely in your browser; open Party B's invite link in the same browser).
+
 ## How it works
 
 1. **Party A opens a deal room** and uploads product documents: terms of service, product sheets, architecture charts, API docs, Q&A notes.
@@ -42,6 +44,8 @@ Configuration is via environment variables, see [.env.example](.env.example):
 - **Email**: set `SMTP_HOST` and friends to send invitations. Without it, Party A is shown the invite link to forward.
 - **Links**: set `PUBLIC_BASE_URL` when deploying, so invitation links point at your domain.
 
+Static demo: `public/` works without the backend. When no API answers, the page switches to a browser-only demo (rooms in localStorage, nothing uploaded). The GitHub Pages workflow in `.github/workflows/pages.yml` publishes it on every push to `main`.
+
 Docker:
 
 ```bash
@@ -59,13 +63,15 @@ lib/prompts.js       Fixed anonymous review prompt and extraction prompt
 lib/extract.js       PDF, DOCX and text extraction; optional transcription
 lib/mailer.js        Invitation email
 public/              One-page front end (Overview, Deal room, Privacy, Imprint)
+public/demo.js       Browser-only version of the API for the static live demo
+public/shared/       Prompts, company details and report helpers used by both
 test/                End-to-end tests with a stub model server
 docs/                Architecture notes
 ```
 
 ## Operator
 
-Kidlin Strategy GmbH, Leipziger Platz 15, 10117 Berlin. Amtsgericht Berlin (Charlottenburg), HRB 271921.
+Kidlin Strategy GmbH, Leipziger Platz 15, 10117 Berlin. Amtsgericht Berlin (Charlottenburg), HRB 271921. VAT ID DE453172953. Contact: a.schroeder@kidlin.com.
 
 ## License
 

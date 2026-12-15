@@ -1,16 +1,21 @@
 // Kidlin ProductGap front end. Plain JavaScript, no build step.
 
+import { demoApi } from './demo.js';
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmtBytes = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 const LAST_ROOM = 'kidlin.lastRoom';
 
 let cfg = null;
+let DEMO = false; // true when no backend answers: the static demo runs in the browser
 let current = null; // { id, token }
 let pollTimer = null;
 let inviteLink = null; // shown to Party A when email is not configured
 
-async function api(path, { method = 'GET', body, token, form } = {}) {
+async function api(path, opts = {}) {
+  if (DEMO) return demoApi(path, opts);
+  const { method = 'GET', body, token, form } = opts;
   const headers = {};
   if (token) headers['x-room-token'] = token;
   if (body) headers['Content-Type'] = 'application/json';
@@ -144,7 +149,7 @@ function renderRoom(room) {
       <h3>2. Invite Party B</h3>
       <p class="muted">We email ${esc(room.me.files.length ? 'the other party' : 'the other party once you have uploaded')} a private link to upload their material.</p>
       <div class="row"><button class="btn" id="submit" ${room.me.files.length ? '' : 'disabled'}>${room.me.submitted ? 'Send the invitation again' : 'Send invitation email'}</button><span id="submit-msg" class="muted"></span></div>
-      <div id="invite-link">${inviteLink ? `<p class="muted">Email is not configured on this server. Send Party B this link yourself:</p><div class="copy"><input type="text" readonly value="${esc(inviteLink)}"><button class="btn small" id="copy-invite">Copy</button></div>` : ''}</div>
+      <div id="invite-link">${inviteLink ? `<p class="muted">${DEMO ? 'Demo: no email is sent. Open this link in this browser to play Party B:' : 'Email is not configured on this server. Send Party B this link yourself:'}</p><div class="copy"><input type="text" readonly value="${esc(inviteLink)}"><button class="btn small" id="copy-invite">Copy</button></div>` : ''}</div>
     </div>` : ''}
 
     <div class="card stack" style="margin-top:1rem">
@@ -364,7 +369,15 @@ function renderImprint(c) {
 
 async function boot() {
   try {
-    cfg = await api('/api/config');
+    const res = await fetch('/api/config');
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) throw new Error('no backend');
+    cfg = await res.json();
+  } catch {
+    DEMO = true;
+    cfg = await demoApi('/api/config');
+    document.body.insertAdjacentHTML('afterbegin', '<div class="demo-bar">Live demo: everything runs in your browser and no files leave your device. Party B\'s invite link works in this same browser. Analysis is a keyword comparison until a model is connected.</div>');
+  }
+  try {
     renderImprint(cfg.company);
     for (const id of ['#repo-link', '#footer-repo']) $(id).href = cfg.githubUrl;
   } catch {

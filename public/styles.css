@@ -110,3 +110,4 @@ textarea[readonly] { background: #f3f5f8; color: var(--muted); }
 
 .footer { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 2rem 1rem 2.5rem; border-top: 1px solid var(--line); background: #fff; }
 @media (max-width: 640px) { .topbar { padding: 0.7rem 1rem; } h1 { font-size: 1.6rem; } .imprint dl { grid-template-columns: 1fr; } }
+.demo-bar { background: var(--ink); color: #fff; text-align: center; font-size: 0.88rem; padding: 0.5rem 1rem; }
