@@ -1,0 +1,97 @@
+# End-to-end test of the clean-room analysis on Privatemode confidential inference.
+# The Privatemode proxy runs next to the app, verifies the provider's hardware
+# attestation and encrypts every request to the attested enclave. The app only
+# ever talks to the proxy on localhost. The API key comes from the repository
+# secret PRIVATEMODE_API_KEY and is never printed.
+name: Privatemode end-to-end test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'scripts/**'
+      - 'samples/**'
+      - '.github/workflows/privatemode.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: privatemode
+  cancel-in-progress: true
+
+env:
+  # Pinned by digest (the "latest" image on 15 December 2026). Update deliberately.
+  PROXY_IMAGE: ghcr.io/edgelesssys/privatemode/privatemode-proxy@sha256:a9ed696de934ae86b38698c54173d38bc731341d67bd45165536adf0c3593521
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Install ffmpeg and a speech synthesizer
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg espeak-ng fonts-dejavu-core
+
+      - name: Render the sample screen recording
+        run: scripts/render-sample-video.sh out/recording.mp4
+
+      - name: Start the Privatemode proxy
+        env:
+          PRIVATEMODE_API_KEY: ${{ secrets.PRIVATEMODE_API_KEY }}
+        run: |
+          if [ -z "$PRIVATEMODE_API_KEY" ]; then
+            echo "::error::Add the repository secret PRIVATEMODE_API_KEY first."; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/pm-key" out/attestation
+          printf '%s' "$PRIVATEMODE_API_KEY" > "$RUNNER_TEMP/pm-key/key"
+          chmod 644 "$RUNNER_TEMP/pm-key/key"
+          chmod 777 out/attestation
+          docker run -d --name privatemode -p 127.0.0.1:8080:8080 \
+            -v "$RUNNER_TEMP/pm-key:/secrets:ro" -v "$PWD/out/attestation:/workspace" \
+            "$PROXY_IMAGE" --api-key @/secrets/key --workspace /workspace
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/v1/models -o out/models.json; then break; fi
+            sleep 2
+          done
+          echo "Models served by the attested deployment:"
+          python3 -c 'import json;print("\n".join(sorted(m["id"] for m in json.load(open("out/models.json"))["data"])))'
+          docker inspect --format '{{index .RepoDigests 0}}' "$PROXY_IMAGE" > out/attestation/proxy-image.txt
+
+      - name: Run the clean-room analysis through the proxy
+        env:
+          LLM_BASE_URL: http://127.0.0.1:8080/v1
+          LLM_MODEL: glm-latest
+          VISION_MODEL: glm-flash-latest
+          TRANSCRIBE_MODEL: whisper-large-v3
+          FRAME_EVERY_SEC: '6'
+          MAX_FRAMES: '4'
+        run: |
+          node scripts/privatemode-smoke.js out/recording.mp4 | tee out/run.log
+          { echo '## Report produced on Privatemode'; echo; cat out/report.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Proxy log (attestation)
+        if: always()
+        run: docker logs privatemode 2>&1 | grep -viE 'api.?key' | tail -60 || true
+
+      - name: Keep the report and attestation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: privatemode-run
+          path: |
+            out/report.md
+            out/receipt.json
+            out/run.log
+            out/models.json
+            out/attestation/
+          retention-days: 14

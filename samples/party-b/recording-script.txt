@@ -1,0 +1,3 @@
+This is the bank feed screen. New transactions arrive every hour and are matched to open invoices automatically.
+Here I open the mobile app and photograph a receipt, which becomes an expense entry for approval.
+Finally the cash flow forecast shows the next thirteen weeks, and I export the ledger to DATEV.

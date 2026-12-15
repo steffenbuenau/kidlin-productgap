@@ -40,7 +40,8 @@ npm test             # end-to-end flow tests
 
 Configuration is via environment variables, see [.env.example](.env.example):
 
-- **Model**: set `LLM_BASE_URL`, `LLM_MODEL` (and optionally `LLM_API_KEY`, `TRANSCRIBE_MODEL`) to any OpenAI-compatible endpoint, ideally a self-hosted open-weights model. Without it, the app runs in demo mode with a keyword comparison so the whole flow can be tried.
+- **Model**: set `LLM_BASE_URL` and `LLM_MODEL` to an OpenAI-compatible endpoint. The production choice is Privatemode confidential inference through its local proxy (see below). Without a model, the app runs in demo mode with a keyword comparison so the whole flow can be tried.
+- **Recordings**: with `ffmpeg` installed, a screen recording is split into its audio track (sent to `TRANSCRIBE_MODEL`) and keyframes every `FRAME_EVERY_SEC` seconds (described by `VISION_MODEL`). Decrypted media exists only in a private temp folder while ffmpeg runs, and is overwritten and removed afterwards.
 - **Email**: set `SMTP_HOST` and friends to send invitations. Without it, Party A is shown the invite link to forward.
 - **Links**: set `PUBLIC_BASE_URL` when deploying, so invitation links point at your domain.
 
@@ -53,6 +54,19 @@ docker build -t kidlin-productgap .
 docker run -p 3000:3000 --env-file .env kidlin-productgap
 ```
 
+## Confidential inference (Privatemode)
+
+The model runs at [Privatemode](https://www.privatemode.ai) by Edgeless Systems, in EU data centres, inside AMD SEV-SNP confidential VMs with NVIDIA confidential-computing GPUs. The open-source Privatemode proxy runs next to the app. Before it sends anything, it checks the provider's hardware attestation against a published manifest, then encrypts every request to the attested enclave. Privatemode's operators cannot read prompts or uploads, in transit or during inference. The app itself moves into an attested Azure confidential container in the next phase, so that Kidlin cannot read them either.
+
+```bash
+docker run -p 127.0.0.1:8080:8080 -v "$PWD/keys:/secrets:ro" \
+  ghcr.io/edgelesssys/privatemode/privatemode-proxy:latest --api-key @/secrets/privatemode
+LLM_BASE_URL=http://localhost:8080/v1 LLM_MODEL=glm-latest TRANSCRIBE_MODEL=whisper-large-v3 \
+  VISION_MODEL=glm-flash-latest npm start
+```
+
+The workflow [`.github/workflows/privatemode.yml`](.github/workflows/privatemode.yml) runs the full analysis on two invented products in [`samples/`](samples/) (documents plus a rendered screen recording) through the proxy on every relevant push. It uses the repository secret `PRIVATEMODE_API_KEY`, checks that no product name leaks into the report, and keeps the report, deletion receipt and the proxy's attestation log as a run artifact. Run it locally with `node scripts/privatemode-smoke.js [video]`.
+
 ## Project layout
 
 ```
@@ -60,12 +74,16 @@ server.js            Express API and static hosting
 lib/store.js         Rooms, encryption at rest, deletion receipts
 lib/analysis.js      Two-stage analysis and output gate
 lib/prompts.js       Fixed anonymous review prompt and extraction prompt
-lib/extract.js       PDF, DOCX and text extraction; optional transcription
+lib/extract.js       PDF, DOCX and text extraction; recordings to text
+lib/media.js         ffmpeg: audio track and keyframes of recordings
+lib/llm.js           Model client (chat, transcription, keyframe descriptions)
 lib/mailer.js        Invitation email
 public/              One-page front end (Overview, Deal room, Privacy, Imprint)
 public/demo.js       Browser-only version of the API for the static live demo
 public/shared/       Prompts, company details and report helpers used by both
 test/                End-to-end tests with a stub model server
+samples/             Two invented products for the Privatemode test run
+scripts/             Privatemode end-to-end run, sample recording renderer
 docs/                Architecture notes
 ```
 
