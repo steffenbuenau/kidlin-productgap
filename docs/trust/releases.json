@@ -2,6 +2,13 @@
   "maaIssuer": "https://sharedweu.weu.attest.azure.net",
   "releases": [
     {
+      "tag": "cleanroom-19b05df31837",
+      "commit": "19b05df3183754e5991089f34655a315a9ffd3e8",
+      "image": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:8ba35ba75db7068b522a4efd29f7afcabdd758a7f285983c7731db3e3775326c",
+      "ccePolicySha256": "5b2e83807b8aa8feead822643e8e03699db94fe4c8ceb527cc9e92cfcabd2144",
+      "date": "2026-12-15"
+    },
+    {
       "tag": "cleanroom-d276909bbffb",
       "commit": "d276909bbffb0e3e5a444ca1c800dbca65a08d1b",
       "image": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:9d94b8fee368f70d127fea28e3f5b20f00d40939ae3a3b9f63d029e6b7721ff3",
