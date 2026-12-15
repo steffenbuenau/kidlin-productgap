@@ -147,77 +147,95 @@
     <!-- Privacy -->
     <section id="tab-privacy" class="tab" hidden>
       <h1>Zero-trust by structure, not by promise</h1>
-      <p class="lead">Nobody except the analysis itself reads the inputs. Not the buyer, not the seller, and not us as the operator. You don't have to trust us: the code is open source so your security team can check what runs. <a id="repo-link" href="#" target="_blank" rel="noopener">View the source on GitHub</a>.</p>
-      <div class="badges" aria-label="Production stack">
-        <span class="muted">Production stack:</span>
-        <span class="badge">Azure confidential containers · EU</span>
-        <span class="badge">AMD SEV-SNP</span>
-        <span class="badge">Privatemode confidential AI · EU</span>
-        <span class="badge">Open source</span>
-      </div>
-      <p class="status"><strong>Status:</strong> this website is a browser demo, nothing is uploaded. The attested clean room on this stack is in rollout. Until it is live, protection relies on the operator running the published code, so use demo tenants and non-production data.</p>
+      <p class="lead">Nobody except the analysis itself reads the inputs. Not the buyer, not the seller, and not us as the operator. You don't have to trust us: every line that touches your material is open source, and every release is signed and logged.</p>
 
-      <div class="card inference">
-        <h3>Where the AI runs</h3>
-        <p>Files are decrypted only inside the clean room. Transcripts, frames and text go to <strong>Privatemode</strong>, a confidential AI service in the EU that runs open-weights models on attested GPU hardware. Prompts and answers are encrypted end to end to that hardware, the provider cannot read them, and nothing is stored or used for training. No other AI service sees your material.</p>
+      <div class="stack-tiles" aria-label="Built on">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/><rect x="9.5" y="12" width="5" height="4" rx="1"/><path d="M10.5 12v-1.2a1.5 1.5 0 0 1 3 0V12"/></svg><div><b>Azure confidential</b><span>Containers, North Europe</span></div></div>
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg><div><b>AMD SEV-SNP</b><span>Encrypted memory, hardware attestation</span></div></div>
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Privatemode</b><span>Confidential AI inference, EU</span></div></div>
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17c3-1 4-8 6-8s1 6 3 6 2-3 4-3 2 2 3 2"/><path d="M4 21h16"/></svg><div><b>Sigstore</b><span>Signed, reproducible releases</span></div></div>
+        <a class="tile" id="repo-tile" href="https://github.com/steffenbuenau/kidlin-productgap" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" class="gh"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><div><b>Open source on GitHub</b><span>Review every line</span></div></a>
       </div>
+
+      <p class="status"><strong>Status:</strong> this page is a browser demo and nothing is uploaded. The attested clean room is being rolled out at productgap.kidlin.com. Until it is live, use demo tenants and non-production data.</p>
+      <div id="attestation-status"></div>
 
       <figure class="chart">
-        <svg viewBox="0 0 960 470" role="img" aria-labelledby="chart-title chart-desc">
+        <svg viewBox="0 0 960 500" role="img" aria-labelledby="chart-title chart-desc">
           <title id="chart-title">How data flows through Kidlin ProductGap</title>
-          <desc id="chart-desc">Party A and Party B encrypt their uploads. Inside the clean room each side's material is read separately into a feature catalog, the catalogs are compared, an output gate removes names, and only the report leaves. Keys and files are then destroyed.</desc>
+          <desc id="chart-desc">Each party's browser checks the clean room's hardware attestation and seals its files to a key that exists only inside the confidential container. Inside, each side's material is read separately into a feature catalog, model calls go encrypted to Privatemode's attested confidential AI, the catalogs are compared, an output gate removes names, and only the report leaves. Files and keys are then destroyed.</desc>
           <defs>
             <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a94a6"/></marker>
           </defs>
-          <!-- parties -->
-          <g class="node"><rect x="20" y="70" width="170" height="96" rx="10"/><text x="38" y="102" class="h">Party A (buyer)</text><text x="38" y="126">Documents and videos</text><text x="38" y="146">Encrypted in transit</text></g>
-          <g class="node"><rect x="20" y="250" width="170" height="96" rx="10"/><text x="38" y="282" class="h">Party B (seller)</text><text x="38" y="306">Documents and videos</text><text x="38" y="326">Encrypted in transit</text></g>
-          <!-- clean room -->
-          <g class="room"><rect x="270" y="30" width="470" height="410" rx="14"/><text x="292" y="62" class="h">Clean room</text><text x="718" y="62" text-anchor="end" class="q">key held in memory only</text></g>
-          <g class="node"><rect x="292" y="84" width="196" height="76" rx="10"/><text x="308" y="114" class="h">Catalog A</text><text x="308" y="138">Read in its own context</text></g>
-          <g class="node"><rect x="292" y="256" width="196" height="76" rx="10"/><text x="308" y="286" class="h">Catalog B</text><text x="308" y="310">Read in its own context</text></g>
-          <g class="node"><rect x="526" y="170" width="192" height="76" rx="10"/><text x="542" y="200" class="h">Comparison</text><text x="542" y="224">Uses the agreed prompt</text></g>
-          <g class="node accent"><rect x="526" y="290" width="192" height="76" rx="10"/><text x="542" y="320" class="h">Output gate</text><text x="542" y="344">Removes names, emails</text></g>
-          <g class="node quiet"><rect x="292" y="370" width="426" height="50" rx="10"/><text x="308" y="401">Then: files deleted, key zeroised, receipts issued</text></g>
-          <!-- outputs -->
-          <g class="node accent"><rect x="790" y="290" width="150" height="76" rx="10"/><text x="806" y="320" class="h">Report</text><text x="806" y="344">The only output</text></g>
-          <!-- arrows -->
+          <g class="node"><rect x="20" y="88" width="182" height="96" rx="10"/><text x="36" y="118" class="h">Party A (buyer)</text><text x="36" y="142">Checks attestation</text><text x="36" y="162">Seals files in browser</text></g>
+          <g class="node"><rect x="20" y="288" width="182" height="96" rx="10"/><text x="36" y="318" class="h">Party B (seller)</text><text x="36" y="342">Checks attestation</text><text x="36" y="362">Seals files in browser</text></g>
+          <g class="room"><rect x="262" y="24" width="474" height="452" rx="14"/><text x="284" y="56" class="h">Clean room</text><text x="284" y="76" class="q">Azure confidential container · AMD SEV-SNP · EU</text></g>
+          <g class="node"><rect x="284" y="100" width="190" height="70" rx="10"/><text x="300" y="129" class="h">Catalog A</text><text x="300" y="152">Read in its own context</text></g>
+          <g class="node"><rect x="284" y="300" width="190" height="70" rx="10"/><text x="300" y="329" class="h">Catalog B</text><text x="300" y="352">Read in its own context</text></g>
+          <g class="node"><rect x="512" y="196" width="202" height="70" rx="10"/><text x="528" y="225" class="h">Comparison</text><text x="528" y="248">Uses the agreed prompt</text></g>
+          <g class="node accent"><rect x="512" y="300" width="202" height="70" rx="10"/><text x="528" y="329" class="h">Output gate</text><text x="528" y="352">Capability level only</text></g>
+          <g class="node quiet"><rect x="284" y="404" width="430" height="48" rx="10"/><text x="300" y="434">Then: files deleted, key destroyed, receipts issued</text></g>
+          <g class="node ai"><rect x="784" y="96" width="160" height="96" rx="10"/><text x="800" y="126" class="h">Privatemode</text><text x="800" y="150">Confidential AI, EU</text><text x="800" y="170">Attested, encrypted</text></g>
+          <g class="node accent"><rect x="784" y="300" width="160" height="70" rx="10"/><text x="800" y="329" class="h">Report</text><text x="800" y="352">The only output</text></g>
           <g class="edges">
-            <path d="M190 118H292" marker-end="url(#arr)"/>
-            <path d="M190 298H292" marker-end="url(#arr)"/>
-            <path d="M488 122H606V170" marker-end="url(#arr)"/>
-            <path d="M488 294H508V208H526" marker-end="url(#arr)"/>
-            <path d="M622 246V290" marker-end="url(#arr)"/>
-            <path d="M718 328H790" marker-end="url(#arr)"/>
+            <path d="M202 136H284" marker-end="url(#arr)"/>
+            <path d="M202 336H284" marker-end="url(#arr)"/>
+            <path d="M474 135H594V196" marker-end="url(#arr)"/>
+            <path d="M474 335H494V231H512" marker-end="url(#arr)"/>
+            <path d="M613 266V300" marker-end="url(#arr)"/>
+            <path d="M714 335H784" marker-end="url(#arr)"/>
+            <path class="dash" d="M736 144H784" marker-start="url(#arr)" marker-end="url(#arr)"/>
           </g>
-          <text x="200" y="108" class="q">ciphertext</text>
-          <text x="200" y="288" class="q">ciphertext</text>
+          <text x="214" y="126" class="q">sealed</text>
+          <text x="214" y="326" class="q">sealed</text>
+          <text x="742" y="134" class="q">model</text>
         </svg>
-        <figcaption>Each side's material is read in isolation. Only the two feature catalogs meet, so instructions hidden in one side's file cannot pull the other side's material into the report.</figcaption>
+        <figcaption>Each side's material is read in isolation. Only the two feature catalogs meet, so instructions hidden in one side's file cannot pull the other side's material into the report. Model calls leave the clean room only encrypted, to attested hardware.</figcaption>
       </figure>
 
       <div class="grid two">
         <div class="card">
-          <h3>What this version does today</h3>
+          <h3>In every release today</h3>
           <ul>
-            <li>Files are encrypted with AES-256-GCM under a per-room key that exists only in server memory.</li>
-            <li>Neither party can see the other's file names or contents, only a count and total size.</li>
+            <li>Neither side sees the other's file names or contents, only a count and total size.</li>
+            <li>Files are encrypted with AES-256-GCM under a per-room key that exists only in memory.</li>
             <li>The prompt is fingerprinted (SHA-256). Changing it resets both sides' Go.</li>
-            <li>After the report, uploads are deleted and the key is zeroised. Both sides get a receipt with file fingerprints.</li>
-            <li>Rooms expire after 7 days even if no analysis ran.</li>
+            <li>Model calls go to Privatemode's confidential AI through its attested proxy. The provider cannot read them.</li>
+            <li>After the report, uploads are deleted and the key is destroyed. Both sides get a receipt. Rooms expire after 7 days.</li>
+            <li>Every release is built twice and compared, signed with Sigstore, and its confidential policy hash is published in a public trust log.</li>
           </ul>
         </div>
         <div class="card">
-          <h3>What comes next</h3>
+          <h3>Rolling out now</h3>
           <ul>
-            <li>Run the clean room in Azure confidential containers (AMD SEV-SNP) in the EU.</li>
-            <li>Remote attestation: your browser checks the hardware proof before it releases your key.</li>
-            <li>Client-side encryption, so the operator only ever handles ciphertext.</li>
-            <li>Reproducible builds and a public log of every released version.</li>
-            <li>Line-by-line approval of the report by each side before release.</li>
+            <li>The clean room runs in Azure confidential containers (AMD SEV-SNP) in North Europe, with TLS ending inside the enclave.</li>
+            <li>Your browser checks the hardware attestation against the published policy hash before it uploads.</li>
+            <li>Files are sealed in your browser to a key that only exists inside the attested container, so we only ever handle ciphertext.</li>
+          </ul>
+          <h3 class="later">Planned</h3>
+          <ul>
+            <li>Each side approves the report lines about its own product before release.</li>
           </ul>
         </div>
       </div>
+
+      <div class="card code-review">
+        <div class="row" style="justify-content:space-between">
+          <h3>Review the code</h3>
+          <a class="btn primary" id="repo-link" href="https://github.com/steffenbuenau/kidlin-productgap" target="_blank" rel="noopener">Open on GitHub</a>
+        </div>
+        <p class="muted">Give these files to your security team. Each one is short and readable.</p>
+        <ul class="code-links">
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/analysis.js" target="_blank" rel="noopener">lib/analysis.js</a><span>Two-stage analysis: each side read alone, then only catalogs compared</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/store.js" target="_blank" rel="noopener">lib/store.js</a><span>Encryption at rest, deletion and receipts</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/public/shared/sealed.js" target="_blank" rel="noopener">public/shared/sealed.js</a><span>Sealing files in the browser</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/public/shared/verify.js" target="_blank" rel="noopener">public/shared/verify.js</a><span>Attestation check in the browser</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/egress.js" target="_blank" rel="noopener">lib/egress.js</a><span>The only hosts the clean room may reach</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/docs/trust/releases.json" target="_blank" rel="noopener">docs/trust/releases.json</a><span>Trust log: image digests and policy hashes of every release</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/.github/workflows/release-image.yml" target="_blank" rel="noopener">release-image.yml</a><span>How releases are built, compared and signed</span></li>
+        </ul>
+      </div>
+
       <div class="card clean-team">
         <h3>Built for clean-team setups</h3>
         <p>When buyer and seller compete, exchanging competitively sensitive information before closing is an antitrust risk. ProductGap keeps the raw material inside the room and releases only a capability-level report: no raw files, screenshots, verbatim quotes, prices, customers or roadmap dates. Both sides approve the prompt and receive the same output. Have your antitrust counsel confirm the setup for your deal.</p>
