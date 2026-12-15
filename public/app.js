@@ -52,7 +52,7 @@ function route() {
 function renderCreate(last) {
   $('#room-root').innerHTML = `
     <h1>Run a product gap room</h1>
-    <p class="lead">You are Party A. You upload your documents first, then we email Party B a private link to upload theirs.</p>
+    <p class="lead">You are Party A. Upload your side first, then we send the other side a private link. They see the same prompt and decide on the same terms.</p>
     ${last ? `<div class="banner">You have a room open in this browser. <a href="#/room/${esc(last.id)}/${esc(last.token)}">Return to it</a></div>` : ''}
     <form id="create" class="card">
       <div class="form-grid">
@@ -113,7 +113,7 @@ function renderRoom(room) {
       <div><p class="eyebrow">Product gap room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : 'You have been invited to a product gap analysis'}</h1></div>
       <span class="pill ${room.plan === 'paid' ? 'ok' : ''}">${room.plan === 'paid' ? 'Pro' : 'Free'}</span>
     </div>
-    ${!a && room.status === 'collecting' ? `<p class="lead">${esc(room.other.name || 'Your counterparty')} has uploaded product material. Upload your documents and product videos, check the prompt below, and press Go. Nobody on the other side will see your files, only the anonymous report.</p>` : ''}
+    ${!a && room.status === 'collecting' ? `<p class="lead">${esc(room.other.name || 'Your counterparty')} has invited you to a zero-trust product gap analysis and uploaded its side. Upload your documents and demo recordings, read the prompt, and press Go when you are comfortable. The other side never sees your files, only the anonymous report you both receive.</p>` : ''}
     <div class="banner">Keep this page's link private: it is your key to the room. <button class="btn small" id="copy-own">Copy my link</button></div>
     ${room.error ? `<div class="banner error">${esc(room.error)}</div>` : ''}
 
@@ -375,7 +375,7 @@ async function boot() {
   } catch {
     DEMO = true;
     cfg = await demoApi('/api/config');
-    document.body.insertAdjacentHTML('afterbegin', '<div class="demo-bar">Live demo: everything runs in your browser and no files leave your device. Party B\'s invite link works in this same browser. Analysis is a keyword comparison until a model is connected.</div>');
+    document.body.insertAdjacentHTML('afterbegin', '<div class="demo-bar">Live demo: everything runs in your browser and no files leave your device. Open Party B\'s link in this same browser. The analysis here is a keyword comparison, not the AI model.</div>');
   }
   try {
     renderImprint(cfg.company);

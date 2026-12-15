@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kidlin ProductGap · Product gap analysis without showing your cards</title>
-  <meta name="description" content="A confidential clean room for M&A practitioners: buyer and target upload product material, a fixed anonymous prompt produces the product gap analysis, and only the report leaves.">
+  <title>Kidlin ProductGap · Zero-Trust Product Overlap &amp; Gap Analysis</title>
+  <meta name="description" content="Zero-trust product overlap and gap analysis for M&amp;A and partnerships. Buyer and target upload product material into a neutral room, both approve the prompt, and only an anonymous report leaves.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -22,37 +22,100 @@
     <!-- Overview -->
     <section id="tab-overview" class="tab">
       <div class="hero">
-        <p class="eyebrow">For M&amp;A practitioners</p>
-        <h1>Zero-Trust Product Overlap &amp; Gap Analysis</h1>
-        <p class="lead">Most software transactions and partnerships need an analysis of the products and features: where they overlap, what Party A has that Party B doesn't, and what B has that A doesn't. But both sides are hesitant to share product information upfront. This information asymmetry costs time and stops deals. Kidlin ProductGap is a neutral clean room: both sides upload, an anonymous product review runs, and only the report comes out. Weeks of back and forth become one afternoon.</p>
-        <div class="cta-row">
-          <a class="btn primary" href="#/room">Run a product gap room</a>
-          <a class="btn ghost" href="#/privacy">How your data is protected</a>
+        <div class="hero-text">
+          <p class="eyebrow">For M&amp;A, corporate development and partnership teams</p>
+          <h1>Zero-Trust Product Overlap &amp; Gap Analysis</h1>
+          <p class="lead">Most software transactions and partnerships need an analysis of the products and features: where they overlap, what Party A has that Party B doesn't, and what B has that A doesn't. But both sides are hesitant to share product information upfront. This information asymmetry kills time and stops deals.</p>
+          <p class="lead strong">ProductGap is the neutral room in between. Both sides upload, an agreed prompt runs, and only an anonymous report comes out. Nobody sees the other side's material. Not the counterparty, not us.</p>
+          <div class="cta-row">
+            <a class="btn primary big" href="#/room">Run a product gap room</a>
+            <a class="btn ghost big" href="#/privacy">How zero-trust works</a>
+          </div>
+          <ul class="proof">
+            <li>Neither side sees the other's files</li>
+            <li>Both sides approve the exact prompt</li>
+            <li>Inputs deleted, receipt issued</li>
+          </ul>
         </div>
+
+        <figure class="sample" aria-label="Sample output: feature map">
+          <div class="sample-head">
+            <strong>Feature map</strong>
+            <span class="muted">Product A vs Product B</span>
+          </div>
+          <div class="sample-totals">
+            <div><b>14</b><span>Equivalent</span></div>
+            <div><b>6</b><span>Partial</span></div>
+            <div class="a"><b>9</b><span>Only A</span></div>
+            <div class="b"><b>5</b><span>Only B</span></div>
+          </div>
+          <table>
+            <thead><tr><th>Capability</th><th>A</th><th>B</th><th>Gap</th></tr></thead>
+            <tbody>
+              <tr><td>Supplier onboarding</td><td>Yes</td><td>Yes</td><td><span class="gap eq">Equivalent</span></td></tr>
+              <tr><td>Risk scoring</td><td>Yes</td><td>Partial</td><td><span class="gap part">Partial</span></td></tr>
+              <tr><td>ERP connectors</td><td>Yes</td><td>No</td><td><span class="gap a">Only A</span></td></tr>
+              <tr><td>Mobile field audits</td><td>No</td><td>Yes</td><td><span class="gap b">Only B</span></td></tr>
+              <tr><td>Audit trail export</td><td>Partial</td><td>Yes</td><td><span class="gap part">Partial</span></td></tr>
+            </tbody>
+          </table>
+          <figcaption>Invented example. Every row is tagged as shown in a demo, documented, or only claimed.</figcaption>
+        </figure>
       </div>
 
-      <div class="grid three">
-        <div class="card">
-          <h3>The deadlock</h3>
-          <p>The buyer needs to know where the products overlap. The target won't share screen recordings and architecture with a potential acquirer, and the buyer won't reveal its own roadmap. The deal stalls on a spreadsheet nobody wants to fill in.</p>
+      <section class="band dark">
+        <h2>Why deals stall on product</h2>
+        <div class="grid three">
+          <div>
+            <h3>The buyer</h3>
+            <p>Needs the overlap before the LOI to size synergies and integration effort. Won't open its own roadmap to a target that may walk.</p>
+          </div>
+          <div>
+            <h3>The target</h3>
+            <p>Won't hand demos, architecture and roadmap to a potential competitor. If the deal dies, the information stays with the other side.</p>
+          </div>
+          <div>
+            <h3>The lawyers</h3>
+            <p>Competitively sensitive information between competitors needs a clean team. That adds process, people and weeks.</p>
+          </div>
         </div>
-        <div class="card">
-          <h3>The clean room</h3>
-          <p>Each party uploads into a sealed room. Neither side ever sees the other's files. The model reads each side separately, then compares only the extracted feature catalogs.</p>
-        </div>
-        <div class="card">
-          <h3>The outcome</h3>
-          <p>An anonymous gap analysis: feature map, distinctive strengths, overlap and open diligence questions. Uploads are deleted and both sides receive a deletion receipt.</p>
-        </div>
-      </div>
+        <p class="band-foot">The result: NDAs, demo calls and a feature spreadsheet nobody wants to fill in. ProductGap replaces that with one room and one report.</p>
+      </section>
 
       <h2 class="section-title">How it works</h2>
       <ol class="steps">
-        <li><span>1</span><div><strong>Party A opens a room</strong> and uploads product documents: terms of service, product sheets, architecture charts, Q&amp;A notes.</div></li>
-        <li><span>2</span><div><strong>Party B gets an email</strong> with a private link, and uploads its documents and product videos.</div></li>
-        <li><span>3</span><div><strong>Both sides press Go.</strong> The analysis only starts once both have agreed to the exact prompt, identified by its fingerprint.</div></li>
-        <li><span>4</span><div><strong>The report is shared</strong> with both parties. All uploads and keys are destroyed.</div></li>
+        <li><span>1</span><div><strong>Party A opens the room</strong> and uploads product material: product sheets, terms of service, architecture charts, API docs, Q&amp;A notes.</div></li>
+        <li><span>2</span><div><strong>Party B gets a private link</strong> and uploads its documents and demo recordings.</div></li>
+        <li><span>3</span><div><strong>Both sides press Go</strong> on the same prompt, identified by its fingerprint. Nothing runs until both have agreed.</div></li>
+        <li><span>4</span><div><strong>Both receive the same report.</strong> Uploads and keys are destroyed. Each side gets a deletion receipt.</div></li>
       </ol>
+
+      <h2 class="section-title">Why the other side says yes</h2>
+      <p class="lead">You need the counterparty in the room. This is what you can tell them.</p>
+      <div class="grid two checks">
+        <div class="card"><h3>They control what runs</h3><p>They read the exact prompt before pressing Go. Change one word and both sides must approve again.</p></div>
+        <div class="card"><h3>Their files stay theirs</h3><p>You see a file count and size, never names or contents. Each side's material is read in its own context.</p></div>
+        <div class="card"><h3>Only an anonymous report leaves</h3><p>Product A and Product B. No customer names, prices, people or quotes from the source material.</p></div>
+        <div class="card"><h3>Deletion they can check</h3><p>After the run, files and the room key are destroyed. Both sides get a receipt with the fingerprints of their files. The code is open source.</p></div>
+      </div>
+
+      <h2 class="section-title">When to use it</h2>
+      <div class="grid four uses">
+        <div><h3>Pre-LOI fit check</h3><p>Know the overlap before you put a number on paper.</p></div>
+        <div><h3>Product due diligence</h3><p>Test the target's claims: shown, documented or only claimed.</p></div>
+        <div><h3>Partnerships and OEM</h3><p>See where two products complement each other before you sign.</p></div>
+        <div><h3>Integration planning</h3><p>Start the combined roadmap from a shared feature map.</p></div>
+      </div>
+
+      <h2 class="section-title">What's in the report</h2>
+      <div class="report-parts">
+        <div><b>Executive summary</b><span>Overlap, complement or substitute, in five sentences.</span></div>
+        <div><b>Feature map</b><span>Capability by capability: Equivalent, Partial, Only A, Only B.</span></div>
+        <div><b>Distinctive strengths</b><span>What each product does that the other doesn't.</span></div>
+        <div><b>Integration and overlap</b><span>Where the products combine, and where they would compete internally.</span></div>
+        <div><b>Open diligence questions</b><span>What the material didn't show and should be checked.</span></div>
+        <div><b>Evidence level</b><span>Every feature tagged as shown, documented or claimed.</span></div>
+      </div>
 
       <h2 class="section-title">Plans</h2>
       <div class="grid two">
@@ -61,20 +124,28 @@
           <p class="price">€0</p>
           <ul>
             <li>Fixed anonymous product review prompt</li>
-            <li>Documents from Party A, documents and videos from Party B</li>
-            <li>Report for both sides, deletion receipt</li>
+            <li>Documents from Party A, documents and recordings from Party B</li>
+            <li>Same report for both sides, deletion receipt</li>
           </ul>
+          <a class="btn" href="#/room">Start free</a>
         </div>
         <div class="card plan pro">
           <h3>Pro</h3>
           <p class="price">€50 <small>per product gap room</small></p>
           <ul>
             <li>Everything in Free</li>
-            <li>Edit the analysis prompt to match your own capability map</li>
-            <li>Both sides see and approve the edited prompt before it runs</li>
+            <li>Edit the prompt to match your own capability map or deal thesis</li>
+            <li>The other side sees and approves the edited prompt before it runs</li>
           </ul>
+          <a class="btn primary" href="#/room">Run a product gap room</a>
         </div>
       </div>
+
+      <section class="band accent cta-band">
+        <h2>Get the product answer in days, not weeks.</h2>
+        <p>Open a room, upload your side, send the link. The other side decides on the same terms you did.</p>
+        <a class="btn light big" href="#/room">Run a product gap room</a>
+      </section>
     </section>
 
     <!-- Product gap room -->
@@ -84,8 +155,15 @@
 
     <!-- Privacy -->
     <section id="tab-privacy" class="tab" hidden>
-      <h1>Privacy by structure, not by promise</h1>
-      <p class="lead">The design goal is simple: nobody except the analysis itself reads the inputs. Not the other party, and not us as the operator. The code is open source so your security team can check what runs: <a id="repo-link" href="#" target="_blank" rel="noopener">view the source on GitHub</a>.</p>
+      <h1>Zero-trust by structure, not by promise</h1>
+      <p class="lead">Nobody except the analysis itself reads the inputs. Not the other party, and not us as the operator. You don't have to trust us: the code is open source so your security team can check what runs. <a id="repo-link" href="#" target="_blank" rel="noopener">View the source on GitHub</a>.</p>
+      <div class="badges" aria-label="Production stack">
+        <span class="muted">Production stack, in rollout:</span>
+        <span class="badge">Azure confidential containers · EU</span>
+        <span class="badge">AMD SEV-SNP</span>
+        <span class="badge">Privatemode confidential AI · EU</span>
+        <span class="badge">Open source</span>
+      </div>
 
       <figure class="chart">
         <svg viewBox="0 0 960 470" role="img" aria-labelledby="chart-title chart-desc">
@@ -135,13 +213,17 @@
         <div class="card">
           <h3>What comes next</h3>
           <ul>
-            <li>Run the clean room inside a confidential VM with a confidential GPU (AMD SEV-SNP or Intel TDX, NVIDIA confidential computing) in an EU region.</li>
+            <li>Run the clean room in Azure confidential containers (AMD SEV-SNP) in the EU, with model inference through Privatemode's confidential AI, also attested and in the EU.</li>
             <li>Remote attestation: your browser checks the hardware proof before it releases your key.</li>
             <li>Client-side encryption, so the operator only ever handles ciphertext.</li>
             <li>Reproducible builds and a public log of every released version.</li>
             <li>Line-by-line approval of the report by each side before release.</li>
           </ul>
         </div>
+      </div>
+      <div class="card clean-team">
+        <h3>Built for clean-team setups</h3>
+        <p>When buyer and target compete, exchanging competitively sensitive information before closing is an antitrust risk. ProductGap keeps the raw material inside the room and releases only an anonymous, capability-level report: no customers, prices, people or quotes. Both sides approve the prompt and receive the same output. Have your antitrust counsel confirm the setup for your deal.</p>
       </div>
       <p class="note">This is a first iteration. Until the confidential computing deployment is live, protection relies on the operator running this open-source code as published. Use demo tenants and non-production data in recordings.</p>
     </section>
