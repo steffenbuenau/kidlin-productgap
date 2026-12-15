@@ -77,6 +77,9 @@ jobs:
           LLM_MODEL: glm-latest
           VISION_MODEL: glm-flash-latest
           TRANSCRIBE_MODEL: whisper-large-v3
+          LLM_LOG: '1'
+          LLM_TIMEOUT_SEC: '240'
+          LLM_REASONING_EFFORT: medium
           FRAME_EVERY_SEC: '6'
           MAX_FRAMES: '4'
         run: |
