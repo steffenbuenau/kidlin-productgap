@@ -45,12 +45,14 @@ await fs.mkdir(path.join(root, 'out'), { recursive: true });
 await fs.writeFile(path.join(root, 'out/report.md'), report.markdown);
 await fs.writeFile(path.join(root, 'out/receipt.json'), JSON.stringify(receipt, null, 2));
 
-console.log(`\nMode: ${report.mode}, model: ${report.model}, ${seconds}s, ${report.markdown.length} characters\n`);
+console.log(`\nMode: ${report.mode}, model: ${report.model}, ${seconds}s, ${report.markdown.length} characters`);
+console.log(`Features extracted: Product A ${report.features?.A}, Product B ${report.features?.B}\n`);
 console.log(report.markdown);
 
 const problems = [];
 if (report.mode !== 'model') problems.push('the model was not used');
 if (report.markdown.trim().length < 400) problems.push('the report is very short');
+if (!report.features?.A || !report.features?.B) problems.push('a feature catalog is empty');
 for (const name of ['Northwind', 'Brightline']) if (report.markdown.includes(name)) problems.push(`"${name}" leaked into the report`);
 if (process.argv[2] && !/could not be|no transcription model|not described|no usable/.test(report.markdown)) {
   console.log('Recording: transcript and screens were both used.');

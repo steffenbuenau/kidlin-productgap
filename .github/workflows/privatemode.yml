@@ -69,6 +69,7 @@ jobs:
           docker inspect --format '{{index .RepoDigests 0}}' "$PROXY_IMAGE" > out/attestation/proxy-image.txt
 
       - name: Run the clean-room analysis through the proxy
+        shell: bash
         env:
           LLM_BASE_URL: http://127.0.0.1:8080/v1
           # The proxy needs the key for attestation and the request needs it for billing.
@@ -79,7 +80,7 @@ jobs:
           TRANSCRIBE_MODEL: whisper-large-v3
           LLM_LOG: '1'
           LLM_TIMEOUT_SEC: '600'
-          LLM_REASONING_EFFORT: medium
+          LLM_REASONING_EFFORT: low
           FRAME_EVERY_SEC: '6'
           MAX_FRAMES: '4'
         run: |
