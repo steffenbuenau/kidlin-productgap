@@ -51,7 +51,7 @@ function route() {
 
 function renderCreate(last) {
   $('#room-root').innerHTML = `
-    <h1>Open a deal room</h1>
+    <h1>Run a product gap room</h1>
     <p class="lead">You are Party A. You upload your documents first, then we email Party B a private link to upload theirs.</p>
     ${last ? `<div class="banner">You have a room open in this browser. <a href="#/room/${esc(last.id)}/${esc(last.token)}">Return to it</a></div>` : ''}
     <form id="create" class="card">
@@ -110,7 +110,7 @@ function renderRoom(room) {
 
   $('#room-root').innerHTML = `
     <div class="row" style="justify-content:space-between">
-      <div><p class="eyebrow">Deal room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : 'You have been invited to a product gap analysis'}</h1></div>
+      <div><p class="eyebrow">Product gap room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : 'You have been invited to a product gap analysis'}</h1></div>
       <span class="pill ${room.plan === 'paid' ? 'ok' : ''}">${room.plan === 'paid' ? 'Pro' : 'Free'}</span>
     </div>
     ${!a && room.status === 'collecting' ? `<p class="lead">${esc(room.other.name || 'Your counterparty')} has uploaded product material. Upload your documents and product videos, check the prompt below, and press Go. Nobody on the other side will see your files, only the anonymous report.</p>` : ''}
@@ -189,7 +189,7 @@ function renderPrompt(room) {
   return `
     <p class="muted">${room.plan === 'paid' ? 'Party A has customised this prompt (Pro).' : 'Free plan: the anonymous product review prompt is fixed.'} Both sides see the exact text that will run.</p>
     <textarea readonly>${esc(room.prompt)}</textarea>
-    ${a && room.plan !== 'paid' ? `<div class="row"><button class="btn primary" id="upgrade">Unlock prompt editing · €${cfg?.priceEur || 50}</button><span class="muted">One-time, per deal room</span></div>` : ''}`;
+    ${a && room.plan !== 'paid' ? `<div class="row"><button class="btn primary" id="upgrade">Unlock prompt editing · €${cfg?.priceEur || 50}</button><span class="muted">One-time, per product gap room</span></div>` : ''}`;
 }
 
 function renderReceipt(room) {
@@ -289,7 +289,7 @@ function openCheckout() {
   modal.hidden = false;
   modal.innerHTML = `
     <div class="dialog stack" role="dialog" aria-modal="true" aria-labelledby="co-title">
-      <h3 id="co-title">Unlock Pro for this deal room</h3>
+      <h3 id="co-title">Unlock Pro for this product gap room</h3>
       <p><strong>€${cfg.priceEur}.00</strong> · one-time · payee ${esc(cfg.company.name)}</p>
       <div class="banner warn">Demo checkout. No payment details are collected and no money is charged.</div>
       <div class="row"><button class="btn primary" id="co-pay">Pay €${cfg.priceEur} (demo)</button><button class="btn ghost" id="co-cancel">Cancel</button></div>
