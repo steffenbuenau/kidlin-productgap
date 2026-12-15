@@ -29,7 +29,7 @@ env:
 jobs:
   analysis:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,7 +78,7 @@ jobs:
           VISION_MODEL: glm-flash-latest
           TRANSCRIBE_MODEL: whisper-large-v3
           LLM_LOG: '1'
-          LLM_TIMEOUT_SEC: '240'
+          LLM_TIMEOUT_SEC: '600'
           LLM_REASONING_EFFORT: medium
           FRAME_EVERY_SEC: '6'
           MAX_FRAMES: '4'
