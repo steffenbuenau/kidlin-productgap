@@ -8,6 +8,7 @@
     "name": { "type": "string", "defaultValue": "kidlin-cleanroom" },
     "location": { "type": "string", "defaultValue": "northeurope" },
     "dnsLabel": { "type": "string", "defaultValue": "kidlin-cleanroom" },
+    "siteHost": { "type": "string", "metadata": { "description": "Public host name (a CNAME to <dnsLabel>.<location>.azurecontainer.io). Caddy obtains and terminates TLS for it inside the enclave." } },
     "identityId": { "type": "string", "defaultValue": "" },
     "appImage": { "type": "string", "defaultValue": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:0000000000000000000000000000000000000000000000000000000000000000" },
     "proxyImage": { "type": "string", "defaultValue": "ghcr.io/edgelesssys/privatemode/privatemode-proxy@sha256:a9ed696de934ae86b38698c54173d38bc731341d67bd45165536adf0c3593521" },
@@ -17,7 +18,8 @@
     "ccePolicy": { "type": "string", "defaultValue": "" }
   },
   "variables": {
-    "fqdn": "[concat(parameters('dnsLabel'), '.', parameters('location'), '.azurecontainer.io')]"
+    "fqdn": "[concat(parameters('dnsLabel'), '.', parameters('location'), '.azurecontainer.io')]",
+    "host": "[parameters('siteHost')]"
   },
   "resources": [
     {
@@ -59,7 +61,7 @@
                 { "name": "TRANSCRIBE_MODEL", "value": "whisper-large-v3" },
                 { "name": "LLM_REASONING_EFFORT", "value": "low" },
                 { "name": "LLM_API_KEY_FILE", "value": "/secrets/privatemode" },
-                { "name": "PUBLIC_BASE_URL", "value": "[concat('https://', variables('fqdn'))]" }
+                { "name": "PUBLIC_BASE_URL", "value": "[concat('https://', variables('host'))]" }
               ],
               "volumeMounts": [ { "name": "privatemode-key", "mountPath": "/secrets", "readOnly": true } ]
             }
@@ -86,7 +88,7 @@
             "name": "tls",
             "properties": {
               "image": "[parameters('caddyImage')]",
-              "command": [ "caddy", "reverse-proxy", "--from", "[variables('fqdn')]", "--to", "127.0.0.1:3000" ],
+              "command": [ "caddy", "reverse-proxy", "--from", "[variables('host')]", "--to", "127.0.0.1:3000" ],
               "ports": [ { "protocol": "TCP", "port": 80 }, { "protocol": "TCP", "port": 443 } ],
               "resources": { "requests": { "cpu": 0.5, "memoryInGB": 0.5 } }
             }
@@ -96,6 +98,6 @@
     }
   ],
   "outputs": {
-    "url": { "type": "string", "value": "[concat('https://', variables('fqdn'))]" }
+    "url": { "type": "string", "value": "[concat('https://', variables('host'))]" }
   }
 }

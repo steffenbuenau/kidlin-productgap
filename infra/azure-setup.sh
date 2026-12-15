@@ -47,6 +47,12 @@ az identity federated-credential create -g "$RG" --identity-name "$DEPLOY_ID" -n
   --issuer https://token.actions.githubusercontent.com \
   --subject "repo:$REPO:ref:refs/heads/main" \
   --audiences api://AzureADTokenExchange -o none 2>/dev/null || echo "  (federated credential already exists)"
+# GitHub now presents an ID-based subject (repo:owner@ownerId/repo@repoId:ref:...).
+# Trust that form too; the IDs are those of steffenbuenau/kidlin-productgap.
+az identity federated-credential create -g "$RG" --identity-name "$DEPLOY_ID" -n github-main-ids \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject "repo:steffenbuenau@10963976/kidlin-productgap@1497774008:ref:refs/heads/main" \
+  --audiences api://AzureADTokenExchange -o none 2>/dev/null || echo "  (ID-based federated credential already exists)"
 
 echo "Creating Key Vault $KV (Premium, RBAC)..."
 if ! az keyvault show -n "$KV" -o none 2>/dev/null; then
