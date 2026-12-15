@@ -2,6 +2,13 @@
   "maaIssuer": "https://sharedneu.neu.attest.azure.net",
   "releases": [
     {
+      "tag": "cleanroom-1a6a13f17fba",
+      "commit": "1a6a13f17fba1d5cad7f2cdf7981ab87bcd366e1",
+      "image": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:70c9629637feac0d0c2e362f2b310f85452d4cab1a88387b0e324d9c9bd1b078",
+      "ccePolicySha256": "86ca3748d41e8300055c27f84b5774afa11b719e3958f1c63e2b8f0b8a0dfb27",
+      "date": "2026-12-15"
+    },
+    {
       "tag": "cleanroom-ea9bc1232a69",
       "commit": "ea9bc1232a693048351a4ea6e2da4d78a8f0b87b",
       "image": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:11ae24830eb7d7496800653ad5a342b035a0108e07c19063c0404e64c631ab46",
