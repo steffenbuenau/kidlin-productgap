@@ -8,12 +8,16 @@ import { RoomStore, sha256 } from './lib/store.js';
 import { classify } from './lib/extract.js';
 import { runAnalysis } from './lib/analysis.js';
 import { sendInvite } from './lib/mailer.js';
+import { initEnclave, attestationView, unsealUpload } from './lib/enclave.js';
+import { enforceEgress } from './lib/egress.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function createApp({ store = new RoomStore({ dataDir: config.dataDir, ttlHours: config.roomTtlHours }) } = {}) {
   await store.init();
+  enforceEgress();
+  await initEnclave();
   const app = express();
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxFileMb * 1024 * 1024, files: 20 } });
 
@@ -47,6 +51,13 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
     res.json({ company, githubUrl: config.githubUrl, priceEur: config.priceEur, llmConfigured: llmConfigured(), emailConfigured: smtpConfigured(), maxFileMb: config.maxFileMb });
   });
 
+  // The clean room's public key and the attestation token that binds it to the
+  // enclave. Browsers verify it before they seal and upload anything.
+  app.get('/api/attestation', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(attestationView());
+  });
+
   app.post('/api/rooms', (req, res) => {
     const { partyA = {}, partyB = {} } = req.body || {};
     if (!partyA.name || !EMAIL.test(partyA.email || '')) return fail(res, 400, 'Enter your name and a valid email');
@@ -63,8 +74,20 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
   app.post('/api/rooms/:id/files', auth, collecting, upload.array('files'), async (req, res) => {
     const files = req.files || [];
     if (!files.length) return fail(res, 400, 'No files received');
+    const sealed = req.get('x-kidlin-sealed') === 'v1';
+    if (config.attestation.requireSealed && !sealed) return fail(res, 400, 'Uploads must be sealed to the clean room key');
     const added = [];
     for (const f of files) {
+      if (sealed) {
+        try {
+          const plain = await unsealUpload(f.buffer, req.room.id, req.party, f.originalname);
+          f.buffer.fill(0);
+          f.buffer = plain;
+          f.size = plain.length;
+        } catch {
+          return fail(res, 400, `Could not open sealed file ${f.originalname}`);
+        }
+      }
       const kind = classify(f.originalname);
       if (!kind) return fail(res, 400, `File type not supported: ${f.originalname}`);
       if (kind === 'media' && req.party === 'A') return fail(res, 400, 'Party A uploads documents only in this version');

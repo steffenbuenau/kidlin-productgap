@@ -1,0 +1,12 @@
+.git
+node_modules
+data
+out
+test
+samples
+docs
+infra
+scripts
+.github
+*.md
+.env*

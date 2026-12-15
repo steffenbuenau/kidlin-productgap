@@ -1,0 +1,150 @@
+# Builds the clean room image reproducibly, proves it, signs it and derives the
+# confidential container policy whose hash browsers will check.
+#
+#   1. Build twice from scratch with timestamps rewritten to the commit time and
+#      fail if the two image digests differ (anyone can rebuild and compare).
+#   2. Push to GHCR by digest.
+#   3. Sign with Sigstore cosign (keyless) and add GitHub build provenance. Both
+#      are recorded in the public Rekor transparency log.
+#   4. Generate the ACI confidential policy for infra/cleanroom.json with this
+#      digest, and publish its SHA-256 (the x-ms-sevsnpvm-hostdata value) in
+#      docs/trust/releases.json and as a release asset.
+name: Release clean room image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'server.js'
+      - 'lib/**'
+      - 'public/**'
+      - 'infra/cleanroom.json'
+      - '.github/workflows/release-image.yml'
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-image
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: docker/setup-buildx-action@v3
+      - name: Commit time
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Reproducibility check (two clean builds must match)
+        shell: bash
+        run: |
+          digest() { python3 -c 'import json,sys,tarfile;t=tarfile.open(sys.argv[1]);print(json.load(t.extractfile("index.json"))["manifests"][0]["digest"])' "$1"; }
+          for i in 1 2; do
+            docker buildx build --no-cache --platform linux/amd64 --build-arg SOURCE_DATE_EPOCH \
+              --output type=oci,dest=/tmp/build$i.tar,rewrite-timestamp=true . >/dev/null
+          done
+          A=$(digest /tmp/build1.tar); B=$(digest /tmp/build2.tar)
+          echo "build 1: $A"; echo "build 2: $B"
+          if [ "$A" != "$B" ]; then echo "::error::The two builds differ, the image is not reproducible."; exit 1; fi
+          echo "REPRO_DIGEST=$A" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        id: push
+        shell: bash
+        run: |
+          docker buildx build --platform linux/amd64 --build-arg SOURCE_DATE_EPOCH \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            --output type=image,name=$IMAGE:sha-${GITHUB_SHA::12},push=true,rewrite-timestamp=true \
+            --metadata-file /tmp/meta.json .
+          D=$(python3 -c 'import json;print(json.load(open("/tmp/meta.json"))["containerimage.digest"])')
+          echo "digest=$D" >> "$GITHUB_OUTPUT"
+          echo "Pushed $IMAGE@$D (reproducible build gave $REPRO_DIGEST)"
+
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign (Sigstore, keyless, logged in Rekor)
+        run: cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+      - name: Generate the confidential container policy
+        id: policy
+        continue-on-error: true
+        shell: bash
+        run: |
+          az extension add --name confcom --yes >/dev/null
+          # Same fixed parameters the deploy workflow uses, plus this image. The
+          # identity and key are not part of the measured policy.
+          python3 - <<PY
+          import json
+          p = json.load(open('infra/cleanroom.parameters.json'))
+          p['parameters'].update({
+            'appImage': {'value': '$IMAGE@${{ steps.push.outputs.digest }}'},
+            'identityId': {'value': 'placeholder'},
+            'privatemodeApiKey': {'value': 'placeholder'},
+            'ccePolicy': {'value': ''},
+          })
+          json.dump(p, open('/tmp/params.json', 'w'))
+          PY
+          az confcom acipolicygen -a infra/cleanroom.json --parameters /tmp/params.json --disable-stdio --print-policy > /tmp/policy.b64
+          base64 -d /tmp/policy.b64 > /tmp/policy.rego
+          H=$(sha256sum /tmp/policy.rego | cut -d' ' -f1)
+          echo "hostdata=$H" >> "$GITHUB_OUTPUT"
+          echo "Policy hash (x-ms-sevsnpvm-hostdata): $H"
+
+      - name: Publish trust record
+        if: steps.policy.outputs.hostdata != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+          HOSTDATA: ${{ steps.policy.outputs.hostdata }}
+        run: |
+          TAG="cleanroom-${GITHUB_SHA::12}"
+          python3 - <<PY
+          import json, os, datetime
+          p = 'docs/trust/releases.json'
+          d = json.load(open(p))
+          d['releases'].insert(0, {
+            'tag': '$TAG', 'commit': os.environ['GITHUB_SHA'],
+            'image': os.environ['IMAGE'] + '@' + os.environ['DIGEST'],
+            'ccePolicySha256': os.environ['HOSTDATA'],
+            'date': datetime.datetime.utcnow().strftime('%Y-%m-%d'),
+          })
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          cp /tmp/policy.b64 "ccepolicy-${GITHUB_SHA::12}.b64"
+          gh release create "$TAG" "ccepolicy-${GITHUB_SHA::12}.b64" docs/trust/releases.json \
+            --title "Clean room $TAG" \
+            --notes "Image: $IMAGE@$DIGEST
+          Confidential policy SHA-256 (x-ms-sevsnpvm-hostdata): $HOSTDATA
+          Verify the signature: cosign verify $IMAGE@$DIGEST --certificate-identity-regexp 'https://github.com/${{ github.repository }}/' --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/trust/releases.json
+          git commit -m "Trust record for $TAG" && git push
+

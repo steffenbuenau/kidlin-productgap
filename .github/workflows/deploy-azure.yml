@@ -1,0 +1,83 @@
+# Deploys the clean room as an Azure confidential container group (West Europe).
+# Manual only. Needs the repo variables AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and
+# AZURE_CLIENT_ID from infra/azure-setup.sh. Signs in with GitHub OIDC, so no
+# Azure secret is stored anywhere.
+name: Deploy clean room to Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Trust record tag to deploy (empty = newest in docs/trust/releases.json)'
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+env:
+  RG: rg-kidlin-productgap
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check Azure is set up
+        if: vars.AZURE_CLIENT_ID == '' || vars.AZURE_SUBSCRIPTION_ID == '' || vars.AZURE_TENANT_ID == ''
+        run: |
+          echo "::error::Run infra/azure-setup.sh first and add AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and AZURE_CLIENT_ID as repository variables."
+          exit 1
+      - uses: actions/checkout@v4
+      - name: Pick the release
+        id: rel
+        shell: bash
+        run: |
+          python3 - "${{ inputs.release }}" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          rel = json.load(open('docs/trust/releases.json'))['releases']
+          want = sys.argv[1]
+          r = next((r for r in rel if not want or r['tag'] == want), None)
+          if not r: sys.exit('No matching trust record. Run the release workflow first.')
+          print(f"tag={r['tag']}"); print(f"image={r['image']}"); print(f"hostdata={r['ccePolicySha256']}")
+          PY
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Regenerate and check the policy
+        shell: bash
+        env:
+          IMAGE: ${{ steps.rel.outputs.image }}
+          WANT: ${{ steps.rel.outputs.hostdata }}
+        run: |
+          az extension add --name confcom --yes >/dev/null
+          ID=$(az identity show -g "$RG" -n id-kidlin-cleanroom --query id -o tsv)
+          echo "IDENTITY_ID=$ID" >> "$GITHUB_ENV"
+          python3 - <<PY
+          import json
+          p = json.load(open('infra/cleanroom.parameters.json'))
+          p['parameters'].update({'appImage': {'value': '$IMAGE'}, 'identityId': {'value': 'placeholder'},
+                                  'privatemodeApiKey': {'value': 'placeholder'}, 'ccePolicy': {'value': ''}})
+          json.dump(p, open('/tmp/params.json', 'w'))
+          PY
+          az confcom acipolicygen -a infra/cleanroom.json --parameters /tmp/params.json --disable-stdio --print-policy > /tmp/policy.b64
+          GOT=$(base64 -d /tmp/policy.b64 | sha256sum | cut -d' ' -f1)
+          echo "published: $WANT"; echo "generated: $GOT"
+          if [ "$GOT" != "$WANT" ]; then echo "::error::The policy does not match the published trust record."; exit 1; fi
+      - name: Deploy
+        shell: bash
+        env:
+          PRIVATEMODE_API_KEY: ${{ secrets.PRIVATEMODE_API_KEY }}
+          IMAGE: ${{ steps.rel.outputs.image }}
+        run: |
+          az deployment group create -g "$RG" -n "cleanroom-${{ steps.rel.outputs.tag }}" \
+            --template-file infra/cleanroom.json --parameters infra/cleanroom.parameters.json \
+            --parameters appImage="$IMAGE" identityId="$IDENTITY_ID" ccePolicy="$(cat /tmp/policy.b64)" \
+                         privatemodeApiKey="$PRIVATEMODE_API_KEY" \
+            --query properties.outputs.url.value -o tsv
