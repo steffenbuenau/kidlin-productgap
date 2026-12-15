@@ -1,6 +1,7 @@
 // Kidlin ProductGap front end. Plain JavaScript, no build step.
 
 import { demoApi } from './demo.js';
+import { SAMPLE_REPORT } from './shared/sample.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -29,10 +30,11 @@ async function api(path, opts = {}) {
 
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
-  const tab = ['room', 'privacy', 'imprint'].includes(parts[0]) ? parts[0] : 'overview';
+  const tab = ['room', 'sample', 'privacy', 'imprint'].includes(parts[0]) ? parts[0] : 'overview';
   document.querySelectorAll('.tab').forEach((s) => (s.hidden = s.id !== `tab-${tab}`));
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   clearInterval(pollTimer);
+  if (tab === 'sample') $('#sample-report').innerHTML = markdown(SAMPLE_REPORT);
   if (tab === 'room') {
     if (parts[1] && parts[2]) {
       if (current?.id !== parts[1]) inviteLink = null;
@@ -105,15 +107,15 @@ function renderRoom(room) {
   const a = room.you === 'A';
   const other = a ? 'B' : 'A';
   const busy = room.status !== 'collecting';
-  const accept = a ? '.pdf,.docx,.txt,.md,.csv,.json,.html' : '.pdf,.docx,.txt,.md,.csv,.json,.html,.mp4,.mov,.webm,.mkv,.m4a,.mp3,.wav';
+  const accept = '.pdf,.docx,.txt,.md,.csv,.json,.html,.mp4,.mov,.webm,.mkv,.m4a,.mp3,.wav';
   const statusPill = (ok, yes, no) => `<span class="pill ${ok ? 'ok' : ''}">${ok ? yes : no}</span>`;
 
   $('#room-root').innerHTML = `
     <div class="row" style="justify-content:space-between">
-      <div><p class="eyebrow">Product gap room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : 'You have been invited to a product gap analysis'}</h1></div>
+      <div><p class="eyebrow">Product gap room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : `${esc(room.other.name || 'Your counterparty')} invited you to a product gap room`}</h1></div>
       <span class="pill ${room.plan === 'paid' ? 'ok' : ''}">${room.plan === 'paid' ? 'Pro' : 'Free'}</span>
     </div>
-    ${!a && room.status === 'collecting' ? `<p class="lead">${esc(room.other.name || 'Your counterparty')} has invited you to a zero-trust product gap analysis and uploaded its side. Upload your documents and demo recordings, read the prompt, and press Go when you are comfortable. The other side never sees your files, only the anonymous report you both receive.</p>` : ''}
+    ${!a && room.status === 'collecting' ? `<p class="lead"><strong>${esc(room.other.name || 'Your counterparty')} has already uploaded ${room.other.fileCount} file(s), ${fmtBytes(room.other.totalBytes)}. Nothing runs until you have read the prompt and pressed Go.</strong> Upload your documents or demo-tenant recordings. Neither side sees the other's files. Both receive the same capability report, then all uploads are deleted. <a href="#/sample">See a sample report</a>.</p>` : ''}
     <div class="banner">Keep this page's link private: it is your key to the room. <button class="btn small" id="copy-own">Copy my link</button></div>
     ${room.error ? `<div class="banner error">${esc(room.error)}</div>` : ''}
 
@@ -137,8 +139,8 @@ function renderRoom(room) {
 
     ${busy ? '' : `
     <div class="card stack" style="margin-top:1rem">
-      <h3>1. Upload ${a ? 'your documents' : 'your documents and videos'}</h3>
-      <p class="muted">${a ? 'Terms of service, product sheets, architecture charts, API docs, Q&A notes. PDF, DOCX, TXT, MD, CSV, JSON or HTML.' : 'Documents (PDF, DOCX, TXT, MD, CSV, JSON, HTML) and screen recordings or demo videos (MP4, MOV, WEBM, MP3, WAV).'} Up to ${cfg?.maxFileMb || 100} MB per file. Please use demo tenants and non-production data.</p>
+      <h3>1. Upload your documents and recordings</h3>
+      <p class="muted">Product sheets, architecture charts, API docs, Q&A notes (PDF, DOCX, TXT, MD, CSV, JSON, HTML) and demo recordings (MP4, MOV, WEBM, MP3, WAV). Up to ${cfg?.maxFileMb || 100} MB per file. Please use demo tenants and non-production data.</p>
       <div class="dropzone" id="drop">Drop files here or click to choose<input id="file" type="file" multiple accept="${accept}" hidden></div>
       <div id="upload-msg" class="muted"></div>
       ${renderFiles(room.me.files)}
@@ -159,7 +161,7 @@ function renderRoom(room) {
 
     <div class="card stack" style="margin-top:1rem">
       <h3>${a ? '4' : '3'}. Press Go</h3>
-      <p class="muted">The analysis starts when both sides have pressed Go for the prompt with fingerprint <span class="hash">${esc(room.promptHash.slice(0, 16))}</span>. Afterwards all uploaded files and the room key are destroyed.</p>
+      <p class="muted">The analysis starts when both sides have pressed Go for the prompt with fingerprint <span class="hash">${esc(room.promptHash.slice(0, 16))}</span>. Afterwards all uploaded files and the room key are destroyed. Adding files later resets your Go.</p>
       <div class="row"><button class="btn primary" id="go" ${room.me.go ? 'disabled' : ''}>${room.me.go ? `Waiting for ${partyLabel(other)}…` : 'Go'}</button><span id="go-msg" class="muted"></span></div>
     </div>`}
 
@@ -169,8 +171,19 @@ function renderRoom(room) {
       <ul class="files">${room.log.map((l) => `<li><span>${esc(l.text)}</span><span class="muted">${new Date(l.at).toLocaleString()}</span></li>`).join('')}</ul>
     </details>`;
 
-  $('#copy-own').onclick = () => navigator.clipboard?.writeText(location.href);
+  $('#copy-own').onclick = (e) => copy(location.href, e.target);
   if (!busy) wireRoom(room);
+}
+
+async function copy(text, btn) {
+  const label = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'Copied';
+  } catch {
+    btn.textContent = 'Copy failed';
+  }
+  setTimeout(() => (btn.textContent = label), 1500);
 }
 
 function renderFiles(files) {
@@ -233,7 +246,7 @@ function wireRoom(room) {
     }
   });
 
-  $('#copy-invite')?.addEventListener('click', () => navigator.clipboard?.writeText(inviteLink));
+  $('#copy-invite')?.addEventListener('click', (e) => copy(inviteLink, e.target));
   $('#upgrade')?.addEventListener('click', openCheckout);
 
   $('#save-prompt')?.addEventListener('click', async () => {
@@ -361,7 +374,7 @@ function renderImprint(c) {
       <dt>Address</dt><dd>${esc(c.street)}<br>${esc(c.careOf)}<br>${esc(c.city)}<br>${esc(c.country)}</dd>
       <dt>Commercial register</dt><dd>${esc(c.register)}</dd>
       <dt>Managing directors</dt><dd>${c.managingDirectors.map(esc).join(', ')}</dd>
-      <dt>Contact</dt><dd>${esc(c.email)}</dd>
+      <dt>Contact</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd>
       <dt>VAT ID</dt><dd>${esc(c.vatId)}</dd>
     </dl>`;
   $('#footer-company').textContent = c.name;

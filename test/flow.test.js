@@ -77,9 +77,9 @@ test('full flow: upload, invite, paid prompt edit, go, report, deletion', async 
   const { roomId: id, token: tokenA, link } = created.json;
   assert.match(link, new RegExp(`#/room/${id}/`));
 
-  // Party A cannot upload video, and cannot invite before uploading.
+  // Party A cannot invite before uploading, and unsupported file types are refused.
   assert.equal((await call(`/api/rooms/${id}/submit`, { method: 'POST', token: tokenA })).status, 400);
-  assert.equal((await call(`/api/rooms/${id}/files`, { method: 'POST', token: tokenA, form: fileForm('demo.mp4', 'x', 'video/mp4') })).status, 400);
+  assert.equal((await call(`/api/rooms/${id}/files`, { method: 'POST', token: tokenA, form: fileForm('tool.exe', 'x', 'application/octet-stream') })).status, 400);
   assert.equal((await call(`/api/rooms/${id}/files`, { method: 'POST', token: tokenA, form: fileForm('product.md', 'Dashboards and reporting for suppliers') })).status, 201);
 
   // Uploaded file is stored encrypted, not in plaintext.

@@ -117,7 +117,6 @@ export async function demoApi(path, { method = 'GET', body, token, form } = {}) 
     for (const f of form.getAll('files')) {
       const kind = DOC_EXT.test(f.name) ? 'document' : MEDIA_EXT.test(f.name) ? 'media' : null;
       if (!kind) throw fail(400, `File type not supported: ${f.name}`);
-      if (kind === 'media' && party === 'A') throw fail(400, 'Party A uploads documents only in this version');
       const file = { id: rid(6), name: f.name, kind, bytes: f.size, sha256: await sha256(await f.arrayBuffer()), uploadedAt: now() };
       if (TEXT_EXT.test(f.name)) file.text = (await f.text()).slice(0, 20000);
       me.files.push(file);

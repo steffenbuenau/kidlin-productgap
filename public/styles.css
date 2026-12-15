@@ -171,3 +171,6 @@ h2 { font-size: 1.6rem; letter-spacing: -0.01em; }
 .clean-team { margin-top: 1rem; border-left: 4px solid var(--accent); }
 .tabs a { white-space: nowrap; }
 @media (max-width: 640px) { .tabs { width: 100%; overflow-x: auto; } .tabs a { padding: 0.4rem 0.6rem; } }
+.status { font-size: 0.95rem; color: var(--text); background: #fef3c7; border-radius: 10px; padding: 0.7rem 1rem; margin: 1rem 0 0; }
+.inference { margin-top: 1rem; border-left: 4px solid var(--accent); }
+#tab-sample .report { margin-top: 1.5rem; overflow-x: auto; }

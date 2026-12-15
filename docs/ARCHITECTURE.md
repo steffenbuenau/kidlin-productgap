@@ -17,7 +17,7 @@ Party B browser ─docs+video┘  AES-256-GCM at rest,   └──> deletion rec
 - **Prompt** is fingerprinted with SHA-256. Free rooms use the fixed anonymous review prompt (`lib/prompts.js`). Pro rooms let Party A edit it; any edit resets both sides' Go, and Go carries the prompt hash the party saw.
 - **Analysis** (`lib/analysis.js`) runs in two stages. Stage 1 extracts a feature catalog for each party in a separate model call. Stage 2 compares only the two catalogs with the room prompt. Raw documents of the two sides never share a model context, which limits prompt injection between parties.
 - **Output gate** replaces party names and emails with "Product A" / "Product B" and strips email addresses.
-- **Deletion**: after the report (or on failure, or after 24 hours), ciphertext is deleted and the key is zeroised. Both parties get a receipt with their file fingerprints and the prompt and report hashes.
+- **Deletion**: after the report (or on failure, or after 7 days), ciphertext is deleted and the key is zeroised. Both parties get a receipt with their file fingerprints and the prompt and report hashes.
 - **Model** is any OpenAI-compatible endpoint (`LLM_BASE_URL`). Without one, a keyword-based demo report is produced so the flow can be tested end to end.
 - **Payment** is a dummy checkout: it records a demo receipt and unlocks prompt editing. No payment data is collected.
 

@@ -90,7 +90,6 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
       }
       const kind = classify(f.originalname);
       if (!kind) return fail(res, 400, `File type not supported: ${f.originalname}`);
-      if (kind === 'media' && req.party === 'A') return fail(res, 400, 'Party A uploads documents only in this version');
       added.push(await store.addFile(req.room, req.party, f, kind));
       f.buffer.fill(0);
     }
