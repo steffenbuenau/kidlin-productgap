@@ -5,21 +5,50 @@
     "description": "Kidlin ProductGap clean room: one confidential container group (AMD SEV-SNP) with the app, the Privatemode proxy, Microsoft's attestation sidecar and Caddy for TLS. All images are pinned by digest; the confidential policy (ccePolicy) is generated from this file by `az confcom acipolicygen` and its hash is what browsers check."
   },
   "parameters": {
-    "name": { "type": "string", "defaultValue": "kidlin-cleanroom" },
-    "location": { "type": "string", "defaultValue": "northeurope" },
-    "dnsLabel": { "type": "string", "defaultValue": "kidlin-cleanroom" },
-    "siteHost": { "type": "string", "metadata": { "description": "Public host name (a CNAME to <dnsLabel>.<location>.azurecontainer.io). Caddy obtains and terminates TLS for it inside the enclave." } },
-    "identityId": { "type": "string", "defaultValue": "" },
-    "appImage": { "type": "string", "defaultValue": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:0000000000000000000000000000000000000000000000000000000000000000" },
-    "proxyImage": { "type": "string", "defaultValue": "ghcr.io/edgelesssys/privatemode/privatemode-proxy@sha256:a9ed696de934ae86b38698c54173d38bc731341d67bd45165536adf0c3593521" },
-    "skrImage": { "type": "string", "defaultValue": "mcr.microsoft.com/aci/skr@sha256:1c02119f483aadafc6cf7d90917dc101eb77cb4af871d32f5df73c9b50f621c1" },
-    "caddyImage": { "type": "string", "defaultValue": "caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0" },
-    "privatemodeApiKey": { "type": "securestring", "defaultValue": "" },
-    "ccePolicy": { "type": "string", "defaultValue": "" }
+    "name": {
+      "type": "string",
+      "defaultValue": "kidlin-cleanroom"
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "northeurope"
+    },
+    "dnsLabel": {
+      "type": "string",
+      "defaultValue": "kidlin-cleanroom"
+    },
+    "identityId": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "appImage": {
+      "type": "string",
+      "defaultValue": "ghcr.io/steffenbuenau/kidlin-productgap@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "proxyImage": {
+      "type": "string",
+      "defaultValue": "ghcr.io/edgelesssys/privatemode/privatemode-proxy@sha256:a9ed696de934ae86b38698c54173d38bc731341d67bd45165536adf0c3593521"
+    },
+    "skrImage": {
+      "type": "string",
+      "defaultValue": "mcr.microsoft.com/aci/skr@sha256:1c02119f483aadafc6cf7d90917dc101eb77cb4af871d32f5df73c9b50f621c1"
+    },
+    "caddyImage": {
+      "type": "string",
+      "defaultValue": "caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
+    },
+    "privatemodeApiKey": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
+    "ccePolicy": {
+      "type": "string",
+      "defaultValue": ""
+    }
   },
   "variables": {
     "fqdn": "[concat(parameters('dnsLabel'), '.', parameters('location'), '.azurecontainer.io')]",
-    "host": "[parameters('siteHost')]"
+    "host": "productgap.kidlin.com"
   },
   "resources": [
     {
@@ -29,68 +58,220 @@
       "location": "[parameters('location')]",
       "identity": {
         "type": "UserAssigned",
-        "userAssignedIdentities": { "[parameters('identityId')]": {} }
+        "userAssignedIdentities": {
+          "[parameters('identityId')]": {}
+        }
       },
       "properties": {
         "sku": "Confidential",
-        "confidentialComputeProperties": { "ccePolicy": "[parameters('ccePolicy')]" },
+        "confidentialComputeProperties": {
+          "ccePolicy": "[parameters('ccePolicy')]"
+        },
         "osType": "Linux",
         "restartPolicy": "Always",
         "ipAddress": {
           "type": "Public",
           "dnsNameLabel": "[parameters('dnsLabel')]",
-          "ports": [ { "protocol": "TCP", "port": 80 }, { "protocol": "TCP", "port": 443 } ]
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": 80
+            },
+            {
+              "protocol": "TCP",
+              "port": 443
+            }
+          ]
         },
         "volumes": [
-          { "name": "privatemode-key", "secret": { "key": "[base64(parameters('privatemodeApiKey'))]" } }
+          {
+            "name": "privatemode-key",
+            "secret": {
+              "key": "[base64(parameters('privatemodeApiKey'))]"
+            }
+          },
+          {
+            "name": "proxy-workspace",
+            "emptyDir": {}
+          },
+          {
+            "name": "caddy-data",
+            "emptyDir": {}
+          },
+          {
+            "name": "caddy-config",
+            "emptyDir": {}
+          }
         ],
         "containers": [
           {
             "name": "app",
             "properties": {
               "image": "[parameters('appImage')]",
-              "resources": { "requests": { "cpu": 2, "memoryInGB": 4 } },
+              "resources": {
+                "requests": {
+                  "cpu": 2,
+                  "memoryInGB": 4
+                }
+              },
               "environmentVariables": [
-                { "name": "ATTESTATION_MODE", "value": "skr" },
-                { "name": "SKR_PORT", "value": "8284" },
-                { "name": "MAA_ENDPOINT", "value": "sharedneu.neu.attest.azure.net" },
-                { "name": "REQUIRE_SEALED", "value": "1" },
-                { "name": "LLM_BASE_URL", "value": "http://127.0.0.1:8085/v1" },
-                { "name": "LLM_MODEL", "value": "glm-latest" },
-                { "name": "VISION_MODEL", "value": "glm-flash-latest" },
-                { "name": "TRANSCRIBE_MODEL", "value": "whisper-large-v3" },
-                { "name": "LLM_REASONING_EFFORT", "value": "low" },
-                { "name": "LLM_API_KEY_FILE", "value": "/secrets/privatemode" },
-                { "name": "PUBLIC_BASE_URL", "value": "[concat('https://', variables('host'))]" }
+                {
+                  "name": "ATTESTATION_MODE",
+                  "value": "skr"
+                },
+                {
+                  "name": "SKR_PORT",
+                  "value": "8284"
+                },
+                {
+                  "name": "MAA_ENDPOINT",
+                  "value": "sharedneu.neu.attest.azure.net"
+                },
+                {
+                  "name": "REQUIRE_SEALED",
+                  "value": "1"
+                },
+                {
+                  "name": "LLM_BASE_URL",
+                  "value": "http://127.0.0.1:8085/v1"
+                },
+                {
+                  "name": "LLM_MODEL",
+                  "value": "glm-latest"
+                },
+                {
+                  "name": "VISION_MODEL",
+                  "value": "glm-flash-latest"
+                },
+                {
+                  "name": "TRANSCRIBE_MODEL",
+                  "value": "whisper-large-v3"
+                },
+                {
+                  "name": "LLM_REASONING_EFFORT",
+                  "value": "low"
+                },
+                {
+                  "name": "LLM_API_KEY_FILE",
+                  "value": "/secrets/privatemode"
+                },
+                {
+                  "name": "PUBLIC_BASE_URL",
+                  "value": "https://productgap.kidlin.com"
+                }
               ],
-              "volumeMounts": [ { "name": "privatemode-key", "mountPath": "/secrets", "readOnly": true } ]
+              "volumeMounts": [
+                {
+                  "name": "privatemode-key",
+                  "mountPath": "/secrets",
+                  "readOnly": true
+                }
+              ]
             }
           },
           {
             "name": "privatemode-proxy",
             "properties": {
               "image": "[parameters('proxyImage')]",
-              "command": [ "/bin/privatemode-proxy", "--port", "8085", "--listen-address", "127.0.0.1", "--api-key", "@/secrets/privatemode" ],
-              "resources": { "requests": { "cpu": 0.5, "memoryInGB": 1 } },
-              "volumeMounts": [ { "name": "privatemode-key", "mountPath": "/secrets", "readOnly": true } ]
+              "command": [
+                "/bin/privatemode-proxy",
+                "--port",
+                "8085",
+                "--listen-address",
+                "127.0.0.1",
+                "--api-key",
+                "@/secrets/privatemode",
+                "--workspace",
+                "/workspace"
+              ],
+              "environmentVariables": [
+                {
+                  "name": "HOME",
+                  "value": "/workspace"
+                },
+                {
+                  "name": "CONTINUUM_CACHE_DIR",
+                  "value": "/workspace/cache"
+                }
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": 0.5,
+                  "memoryInGB": 1
+                }
+              },
+              "volumeMounts": [
+                {
+                  "name": "privatemode-key",
+                  "mountPath": "/secrets",
+                  "readOnly": true
+                },
+                {
+                  "name": "proxy-workspace",
+                  "mountPath": "/workspace"
+                }
+              ]
             }
           },
           {
             "name": "attestation",
             "properties": {
               "image": "[parameters('skrImage')]",
-              "command": [ "/skr.sh" ],
-              "environmentVariables": [ { "name": "Port", "value": "8284" } ],
-              "resources": { "requests": { "cpu": 0.5, "memoryInGB": 0.5 } }
+              "command": [
+                "/skr.sh"
+              ],
+              "environmentVariables": [
+                {
+                  "name": "Port",
+                  "value": "8284"
+                }
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": 0.5,
+                  "memoryInGB": 0.5
+                }
+              }
             }
           },
           {
             "name": "tls",
             "properties": {
               "image": "[parameters('caddyImage')]",
-              "command": [ "caddy", "reverse-proxy", "--from", "[variables('host')]", "--to", "127.0.0.1:3000" ],
-              "ports": [ { "protocol": "TCP", "port": 80 }, { "protocol": "TCP", "port": 443 } ],
-              "resources": { "requests": { "cpu": 0.5, "memoryInGB": 0.5 } }
+              "command": [
+                "caddy",
+                "reverse-proxy",
+                "--from",
+                "productgap.kidlin.com",
+                "--to",
+                "127.0.0.1:3000"
+              ],
+              "volumeMounts": [
+                {
+                  "name": "caddy-data",
+                  "mountPath": "/data"
+                },
+                {
+                  "name": "caddy-config",
+                  "mountPath": "/config"
+                }
+              ],
+              "ports": [
+                {
+                  "protocol": "TCP",
+                  "port": 80
+                },
+                {
+                  "protocol": "TCP",
+                  "port": 443
+                }
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": 0.5,
+                  "memoryInGB": 0.5
+                }
+              }
             }
           }
         ]
@@ -98,6 +279,9 @@
     }
   ],
   "outputs": {
-    "url": { "type": "string", "value": "[concat('https://', variables('host'))]" }
+    "url": {
+      "type": "string",
+      "value": "[concat('https://', variables('host'))]"
+    }
   }
 }
