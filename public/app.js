@@ -2,6 +2,7 @@
 
 import { demoApi } from './demo.js';
 import { SAMPLE_REPORT } from './shared/sample.js';
+import { checkCleanRoom, cleanRoomState, sealFiles, attestationHtml } from './attest.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -16,8 +17,8 @@ let inviteLink = null; // shown to Party A when email is not configured
 
 async function api(path, opts = {}) {
   if (DEMO) return demoApi(path, opts);
-  const { method = 'GET', body, token, form } = opts;
-  const headers = {};
+  const { method = 'GET', body, token, form, extraHeaders = {} } = opts;
+  const headers = { ...extraHeaders };
   if (token) headers['x-room-token'] = token;
   if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch(path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) });
@@ -142,6 +143,7 @@ function renderRoom(room) {
       <h3>1. Upload your documents and recordings</h3>
       <p class="muted">Product sheets, architecture charts, API docs, Q&A notes (PDF, DOCX, TXT, MD, CSV, JSON, HTML) and demo recordings (MP4, MOV, WEBM, MP3, WAV). Up to ${cfg?.maxFileMb || 100} MB per file. Please use demo tenants and non-production data.</p>
       <div class="dropzone" id="drop">Drop files here or click to choose<input id="file" type="file" multiple accept="${accept}" hidden></div>
+      <div class="room-attest">${DEMO ? '' : attestationHtml()}</div>
       <div id="upload-msg" class="muted"></div>
       ${renderFiles(room.me.files)}
     </div>
@@ -272,11 +274,21 @@ function wireRoom(room) {
 
   async function upload(files) {
     if (!files?.length) return;
-    const form = new FormData();
-    for (const f of files) form.append('files', f);
-    $('#upload-msg').textContent = `Encrypting and uploading ${files.length} file(s)…`;
+    const att = cleanRoomState();
+    let form;
+    const extraHeaders = {};
     try {
-      await api(`/api/rooms/${current.id}/files`, { method: 'POST', token: current.token, form });
+      if (!DEMO && att?.mode === 'skr') {
+        if (!att.ok) throw new Error('Uploads are blocked: the clean room could not be verified. See the check above.');
+        $('#upload-msg').textContent = `Sealing ${files.length} file(s) in your browser to the attested clean room…`;
+        form = await sealFiles(files, current.id, room.you);
+        extraHeaders['x-kidlin-sealed'] = 'v1';
+      } else {
+        form = new FormData();
+        for (const f of files) form.append('files', f);
+      }
+      $('#upload-msg').textContent = `Uploading ${files.length} file(s)…`;
+      await api(`/api/rooms/${current.id}/files`, { method: 'POST', token: current.token, form, extraHeaders });
       loadRoom();
     } catch (err) {
       $('#upload-msg').textContent = err.message;
@@ -398,6 +410,12 @@ async function boot() {
   }
   window.addEventListener('hashchange', route);
   route();
+  if (!DEMO) {
+    await checkCleanRoom();
+    const slot = $('#attestation-status');
+    if (slot) slot.innerHTML = attestationHtml();
+    if (current) loadRoom();
+  }
 }
 
 boot();

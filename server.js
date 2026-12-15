@@ -53,6 +53,24 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
 
   // The clean room's public key and the attestation token that binds it to the
   // enclave. Browsers verify it before they seal and upload anything.
+  // The attestation service's public signing keys, relayed for browsers in case
+  // they cannot fetch them directly (CORS). The browser prefers a direct fetch;
+  // keys relayed here are marked as such in the check result.
+  let certsCache = null;
+  app.get('/api/attestation/certs', async (req, res) => {
+    if (config.attestation.mode !== 'skr') return fail(res, 404, 'No attestation in this deployment');
+    try {
+      if (!certsCache || Date.now() - certsCache.at > 3600 * 1000) {
+        const r = await fetch(`https://${config.attestation.maaEndpoint}/certs`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        certsCache = { at: Date.now(), body: await r.json() };
+      }
+      res.set('Cache-Control', 'public, max-age=3600').json(certsCache.body);
+    } catch (e) {
+      fail(res, 502, `Could not fetch attestation keys: ${e.message}`);
+    }
+  });
+
   app.get('/api/attestation', (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json(attestationView());
