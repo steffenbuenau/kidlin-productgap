@@ -54,14 +54,14 @@ function route() {
 function renderCreate(last) {
   $('#room-root').innerHTML = `
     <h1>Run a product gap room</h1>
-    <p class="lead">You are Party A. Upload your side first, then we send the other side a private link. They see the same prompt and decide on the same terms.</p>
+    <p class="lead">You are Party A, the buyer. Upload your side first, then we send the seller a private link. They see the same prompt and decide on the same terms.</p>
     ${last ? `<div class="banner">You have a room open in this browser. <a href="#/room/${esc(last.id)}/${esc(last.token)}">Return to it</a></div>` : ''}
     <form id="create" class="card">
       <div class="form-grid">
-        <div><label for="a-name">Your name or deal team</label><input id="a-name" type="text" required maxlength="120" placeholder="Corp Dev team"></div>
+        <div><label for="a-name">Your name or deal team (buyer)</label><input id="a-name" type="text" required maxlength="120" placeholder="Corp Dev team"></div>
         <div><label for="a-email">Your email</label><input id="a-email" type="email" required placeholder="you@company.com"></div>
-        <div><label for="b-name">Other party's contact name</label><input id="b-name" type="text" maxlength="120" placeholder="Optional"></div>
-        <div><label for="b-email">Other party's email</label><input id="b-email" type="email" required placeholder="cto@target.com"></div>
+        <div><label for="b-name">Seller's contact name</label><input id="b-name" type="text" maxlength="120" placeholder="Optional"></div>
+        <div><label for="b-email">Seller's email</label><input id="b-email" type="email" required placeholder="cto@seller.com"></div>
       </div>
       <p class="muted">Names and emails are used for the invitation only. The report is anonymised: it refers to Product A and Product B.</p>
       <div class="row"><button class="btn primary" type="submit">Create room</button><span id="create-msg" class="muted"></span></div>
@@ -101,7 +101,7 @@ async function loadRoom() {
   }
 }
 
-const partyLabel = (p) => (p === 'A' ? 'Party A' : 'Party B');
+const partyLabel = (p) => (p === 'A' ? 'Party A (buyer)' : 'Party B (seller)');
 
 function renderRoom(room) {
   const a = room.you === 'A';
@@ -112,10 +112,10 @@ function renderRoom(room) {
 
   $('#room-root').innerHTML = `
     <div class="row" style="justify-content:space-between">
-      <div><p class="eyebrow">Product gap room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : `${esc(room.other.name || 'Your counterparty')} invited you to a product gap room`}</h1></div>
+      <div><p class="eyebrow">Product gap room · you are ${partyLabel(room.you)}</p><h1>${room.status === 'done' ? 'The analysis is complete' : a ? 'Your side of the analysis' : `${esc(room.other.name || 'The buyer')} invited you to a product gap room`}</h1></div>
       <span class="pill ${room.plan === 'paid' ? 'ok' : ''}">${room.plan === 'paid' ? 'Pro' : 'Free'}</span>
     </div>
-    ${!a && room.status === 'collecting' ? `<p class="lead"><strong>${esc(room.other.name || 'Your counterparty')} has already uploaded ${room.other.fileCount} file(s), ${fmtBytes(room.other.totalBytes)}. Nothing runs until you have read the prompt and pressed Go.</strong> Upload your documents or demo-tenant recordings. Neither side sees the other's files. Both receive the same capability report, then all uploads are deleted. <a href="#/sample">See a sample report</a>.</p>` : ''}
+    ${!a && room.status === 'collecting' ? `<p class="lead"><strong>${esc(room.other.name || 'The buyer')} has already uploaded ${room.other.fileCount} file(s), ${fmtBytes(room.other.totalBytes)}. Nothing runs until you have read the prompt and pressed Go.</strong> Upload your documents or demo-tenant recordings. Neither side sees the other's files. Both receive the same capability report, then all uploads are deleted. <a href="#/sample">See a sample report</a>.</p>` : ''}
     <div class="banner">Keep this page's link private: it is your key to the room. <button class="btn small" id="copy-own">Copy my link</button></div>
     ${room.error ? `<div class="banner error">${esc(room.error)}</div>` : ''}
 
@@ -124,9 +124,9 @@ function renderRoom(room) {
 
     <div class="status-row">
       <div class="card">
-        <h3>You (${partyLabel(room.you)})</h3>
+        <h3>You, ${partyLabel(room.you)}</h3>
         <p>${statusPill(room.me.files.length, `${room.me.files.length} file(s) uploaded`, 'No files yet')}
-           ${a ? statusPill(room.me.submitted, 'Party B invited', 'Not invited yet') : ''}
+           ${a ? statusPill(room.me.submitted, 'Seller invited', 'Seller not invited yet') : ''}
            ${statusPill(room.me.go, 'Go pressed', 'Not ready')}</p>
       </div>
       <div class="card">
@@ -148,10 +148,10 @@ function renderRoom(room) {
 
     ${a ? `
     <div class="card stack" style="margin-top:1rem">
-      <h3>2. Invite Party B</h3>
-      <p class="muted">We email ${esc(room.me.files.length ? 'the other party' : 'the other party once you have uploaded')} a private link to upload their material.</p>
+      <h3>2. Invite the seller</h3>
+      <p class="muted">We email ${esc(room.me.files.length ? 'the seller' : 'the seller once you have uploaded')} a private link to upload their material.</p>
       <div class="row"><button class="btn" id="submit" ${room.me.files.length ? '' : 'disabled'}>${room.me.submitted ? 'Send the invitation again' : 'Send invitation email'}</button><span id="submit-msg" class="muted"></span></div>
-      <div id="invite-link">${inviteLink ? `<p class="muted">${DEMO ? 'Demo: no email is sent. Open this link in this browser to play Party B:' : 'Email is not configured on this server. Send Party B this link yourself:'}</p><div class="copy"><input type="text" readonly value="${esc(inviteLink)}"><button class="btn small" id="copy-invite">Copy</button></div>` : ''}</div>
+      <div id="invite-link">${inviteLink ? `<p class="muted">${DEMO ? 'Demo: no email is sent. Open this link in this browser to play the seller (Party B):' : 'Email is not configured on this server. Send the seller this link yourself:'}</p><div class="copy"><input type="text" readonly value="${esc(inviteLink)}"><button class="btn small" id="copy-invite">Copy</button></div>` : ''}</div>
     </div>` : ''}
 
     <div class="card stack" style="margin-top:1rem">
@@ -195,7 +195,7 @@ function renderPrompt(room) {
   const a = room.you === 'A';
   if (room.canEditPrompt) {
     return `
-      <p class="muted">Pro is unlocked (demo payment ${esc(room.payment?.reference)}). Edit the prompt below. Party B sees the prompt and must press Go for this exact version.</p>
+      <p class="muted">Pro is unlocked (demo payment ${esc(room.payment?.reference)}). Edit the prompt below. The seller sees the prompt and must press Go for this exact version.</p>
       <textarea id="prompt">${esc(room.prompt)}</textarea>
       <div class="row"><button class="btn" id="save-prompt">Save prompt</button><span id="prompt-msg" class="muted"></span></div>`;
   }
@@ -388,7 +388,7 @@ async function boot() {
   } catch {
     DEMO = true;
     cfg = await demoApi('/api/config');
-    document.body.insertAdjacentHTML('afterbegin', '<div class="demo-bar">Live demo: everything runs in your browser and no files leave your device. Open Party B\'s link in this same browser. The analysis here is a keyword comparison, not the AI model.</div>');
+    document.body.insertAdjacentHTML('afterbegin', '<div class="demo-bar">Live demo: everything runs in your browser and no files leave your device. Open the seller\'s link in this same browser. The analysis here is a keyword comparison, not the AI model.</div>');
   }
   try {
     renderImprint(cfg.company);

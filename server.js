@@ -61,7 +61,7 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
   app.post('/api/rooms', (req, res) => {
     const { partyA = {}, partyB = {} } = req.body || {};
     if (!partyA.name || !EMAIL.test(partyA.email || '')) return fail(res, 400, 'Enter your name and a valid email');
-    if (!EMAIL.test(partyB.email || '')) return fail(res, 400, 'Enter a valid email for the other party');
+    if (!EMAIL.test(partyB.email || '')) return fail(res, 400, 'Enter a valid email for the seller');
     const room = store.create({
       partyA: { name: String(partyA.name).slice(0, 120), email: partyA.email },
       partyB: { name: String(partyB.name || '').slice(0, 120), email: partyB.email },
@@ -149,7 +149,7 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
     const room = req.room;
     const me = room.parties[req.party];
     if (!me.files.length) return fail(res, 400, 'Upload your material first');
-    if (req.party === 'A' && !me.submitted) return fail(res, 400, 'Invite the other party first');
+    if (req.party === 'A' && !me.submitted) return fail(res, 400, 'Invite the seller first');
     if (req.body?.promptHash && req.body.promptHash !== room.promptHash) return fail(res, 409, 'The prompt changed; review it and press Go again');
     me.go = true;
     store.event(room, `Party ${req.party} pressed Go`);

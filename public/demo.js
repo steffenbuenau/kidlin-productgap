@@ -79,7 +79,7 @@ export async function demoApi(path, { method = 'GET', body, token, form } = {}) 
   if (path === '/api/rooms' && method === 'POST') {
     const { partyA = {}, partyB = {} } = body || {};
     if (!partyA.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(partyA.email || '')) throw fail(400, 'Enter your name and a valid email');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(partyB.email || '')) throw fail(400, 'Enter a valid email for the other party');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(partyB.email || '')) throw fail(400, 'Enter a valid email for the seller');
     const room = {
       id: rid(),
       createdAt: now(),
@@ -153,7 +153,7 @@ export async function demoApi(path, { method = 'GET', body, token, form } = {}) 
   }
   if (action === 'go') {
     if (!me.files.length) throw fail(400, 'Upload your material first');
-    if (party === 'A' && !me.submitted) throw fail(400, 'Invite the other party first');
+    if (party === 'A' && !me.submitted) throw fail(400, 'Invite the seller first');
     if (body?.promptHash && body.promptHash !== room.promptHash) throw fail(409, 'The prompt changed; review it and press Go again');
     me.go = true;
     event(room, `Party ${party} pressed Go`);

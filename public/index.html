@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kidlin ProductGap · Zero-Trust Product Overlap &amp; Gap Analysis</title>
-  <meta name="description" content="Zero-trust product overlap and gap analysis for M&amp;A and partnerships. Buyer and target upload product material into a neutral room, both approve the prompt, and only an anonymous report leaves.">
+  <meta name="description" content="Zero-trust product overlap and gap analysis for M&amp;A and partnerships. Buyer and seller upload product material into a neutral room, both approve the prompt, and only a capability report leaves.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,7 +26,7 @@
           <p class="eyebrow">Built by software M&amp;A practitioners · Kidlin Strategy</p>
           <h1>Zero-Trust Product Overlap &amp; Gap Analysis</h1>
           <p class="lead">Most software transactions and partnerships need an analysis of the products and features: where they overlap, what Party A has that Party B doesn't, and what B has that A doesn't. But both sides are hesitant to share product information upfront. This information asymmetry kills time and stops deals.</p>
-          <p class="lead strong">ProductGap is an open-source clean room between the two sides. Both upload, neither sees the other's files, and one capability report comes out, every feature tagged shown, documented or claimed. Everything else is deleted.</p>
+          <p class="lead strong">ProductGap is an open-source clean room between the two sides. The buyer gets the overlap before the LOI. The seller gets its strengths on record without handing over demos or roadmap. Both receive one capability report, every feature tagged shown, documented or claimed. Everything else is deleted.</p>
           <div class="cta-row">
             <a class="btn primary big" href="#/room">Run a product gap room</a>
             <a class="btn ghost big" href="#/sample">See a sample report</a>
@@ -41,7 +41,7 @@
         <figure class="sample" aria-label="Sample output: feature map">
           <div class="sample-head">
             <strong>Feature map</strong>
-            <span class="muted">Product A vs Product B</span>
+            <span class="muted">A: buyer · B: seller</span>
           </div>
           <div class="sample-totals">
             <div><b>4</b><span>Equivalent</span></div>
@@ -67,12 +67,12 @@
         <h2>Why deals stall on product</h2>
         <div class="grid three">
           <div>
-            <h3>The buyer</h3>
-            <p>Needs the overlap before the LOI to size synergies and integration effort. Won't open its own roadmap to a target that may walk.</p>
+            <h3>Party A, the buyer</h3>
+            <p>Needs the overlap before the LOI to size synergies and integration effort. Won't open its own roadmap to a seller that may walk.</p>
           </div>
           <div>
-            <h3>The target</h3>
-            <p>Won't hand demos, architecture and roadmap to a potential competitor. If the deal dies, the information stays with the other side.</p>
+            <h3>Party B, the seller</h3>
+            <p>Won't hand demos, architecture and roadmap to a potential competitor. If the deal dies, the information stays with the buyer.</p>
           </div>
           <div>
             <h3>The lawyers</h3>
@@ -84,18 +84,18 @@
 
       <h2 class="section-title">How it works</h2>
       <ol class="steps">
-        <li><span>1</span><div><strong>Party A opens the room</strong> and uploads product material: product sheets, architecture charts, API docs, Q&amp;A notes, demo recordings.</div></li>
-        <li><span>2</span><div><strong>Party B gets a private link</strong>, sees that A has already uploaded, and adds its own material.</div></li>
+        <li><span>1</span><div><strong>Party A (buyer) opens the room</strong> and uploads product material: product sheets, architecture charts, API docs, Q&amp;A notes, demo recordings.</div></li>
+        <li><span>2</span><div><strong>Party B (seller) gets a private link</strong>, sees that the buyer has already uploaded, and adds its own material.</div></li>
         <li><span>3</span><div><strong>Both sides press Go</strong> on the same prompt, identified by its fingerprint. Nothing runs until both have agreed.</div></li>
         <li><span>4</span><div><strong>Both receive the same report.</strong> Uploads and keys are destroyed. Each side gets a deletion receipt.</div></li>
       </ol>
 
-      <h2 class="section-title">Why the other side says yes</h2>
-      <p class="lead">You need the counterparty in the room. This is what you can tell them.</p>
+      <h2 class="section-title">Why the seller says yes</h2>
+      <p class="lead">As the buyer, you need the seller in the room. This is what you can tell them.</p>
       <div class="grid two checks">
+        <div class="card"><h3>Their strengths go on record</h3><p>What the seller shows in a demo is tagged as shown, not claimed. Differentiation becomes evidence that supports the valuation.</p></div>
         <div class="card"><h3>They control what runs</h3><p>They read the exact prompt before pressing Go. Change one word and both sides must approve again.</p></div>
-        <div class="card"><h3>Their files stay theirs</h3><p>You see a file count and size, never names or contents. Each side's material is read in its own context.</p></div>
-        <div class="card"><h3>Only a capability report leaves</h3><p>Capability-level overlap and gaps. No raw files, screenshots, verbatim quotes, prices, customers or roadmap dates.</p></div>
+        <div class="card"><h3>Only a capability report leaves</h3><p>The buyer sees a file count, never names or contents. No raw files, screenshots, verbatim quotes, prices, customers or roadmap dates leave the room.</p></div>
         <div class="card"><h3>Deletion they can check</h3><p>After the run, files and the room key are destroyed. Both sides get a receipt with the fingerprints of their files. The code is open source.</p></div>
       </div>
 
@@ -105,8 +105,8 @@
           <h3>Free</h3>
           <p class="price">€0</p>
           <ul>
-            <li>Fixed anonymous product review prompt</li>
-            <li>Documents and demo recordings from both sides</li>
+            <li>Fixed standard product review prompt</li>
+            <li>Documents and demo recordings from buyer and seller</li>
             <li>Same report for both sides, deletion receipt</li>
           </ul>
           <a class="btn" href="#/room">Start free</a>
@@ -117,7 +117,7 @@
           <ul>
             <li>Everything in Free</li>
             <li>Edit the prompt to match your own capability map or deal thesis</li>
-            <li>The other side sees and approves the edited prompt before it runs</li>
+            <li>The seller sees and approves the edited prompt before it runs</li>
           </ul>
           <a class="btn primary" href="#/room">Run a product gap room</a>
         </div>
@@ -125,7 +125,7 @@
 
       <section class="band accent cta-band">
         <h2>Get the product answer in days, not weeks.</h2>
-        <p>Open a room, upload your side, send the link. The other side decides on the same terms you did.</p>
+        <p>Open a room, upload your side, send the seller the link. They decide on the same terms you did.</p>
         <a class="btn light big" href="#/room">Run a product gap room</a>
       </section>
     </section>
@@ -139,7 +139,7 @@
     <section id="tab-sample" class="tab" hidden>
       <p class="eyebrow">Sample report</p>
       <h1>What comes out of a product gap room</h1>
-      <p class="lead">This is the full report both sides receive, for two invented products. Forward this page to the other side before you invite them.</p>
+      <p class="lead">This is the full report buyer and seller both receive, for two invented products. Forward this page to the seller before you invite them.</p>
       <article class="report" id="sample-report"></article>
       <div class="cta-row"><a class="btn primary big" href="#/room">Run a product gap room</a></div>
     </section>
@@ -147,7 +147,7 @@
     <!-- Privacy -->
     <section id="tab-privacy" class="tab" hidden>
       <h1>Zero-trust by structure, not by promise</h1>
-      <p class="lead">Nobody except the analysis itself reads the inputs. Not the other party, and not us as the operator. You don't have to trust us: the code is open source so your security team can check what runs. <a id="repo-link" href="#" target="_blank" rel="noopener">View the source on GitHub</a>.</p>
+      <p class="lead">Nobody except the analysis itself reads the inputs. Not the buyer, not the seller, and not us as the operator. You don't have to trust us: the code is open source so your security team can check what runs. <a id="repo-link" href="#" target="_blank" rel="noopener">View the source on GitHub</a>.</p>
       <div class="badges" aria-label="Production stack">
         <span class="muted">Production stack:</span>
         <span class="badge">Azure confidential containers · EU</span>
@@ -170,8 +170,8 @@
             <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a94a6"/></marker>
           </defs>
           <!-- parties -->
-          <g class="node"><rect x="20" y="70" width="170" height="96" rx="10"/><text x="38" y="102" class="h">Party A</text><text x="38" y="126">Documents and videos</text><text x="38" y="146">Encrypted in transit</text></g>
-          <g class="node"><rect x="20" y="250" width="170" height="96" rx="10"/><text x="38" y="282" class="h">Party B</text><text x="38" y="306">Documents and videos</text><text x="38" y="326">Encrypted in transit</text></g>
+          <g class="node"><rect x="20" y="70" width="170" height="96" rx="10"/><text x="38" y="102" class="h">Party A (buyer)</text><text x="38" y="126">Documents and videos</text><text x="38" y="146">Encrypted in transit</text></g>
+          <g class="node"><rect x="20" y="250" width="170" height="96" rx="10"/><text x="38" y="282" class="h">Party B (seller)</text><text x="38" y="306">Documents and videos</text><text x="38" y="326">Encrypted in transit</text></g>
           <!-- clean room -->
           <g class="room"><rect x="270" y="30" width="470" height="410" rx="14"/><text x="292" y="62" class="h">Clean room</text><text x="718" y="62" text-anchor="end" class="q">key held in memory only</text></g>
           <g class="node"><rect x="292" y="84" width="196" height="76" rx="10"/><text x="308" y="114" class="h">Catalog A</text><text x="308" y="138">Read in its own context</text></g>
@@ -220,7 +220,7 @@
       </div>
       <div class="card clean-team">
         <h3>Built for clean-team setups</h3>
-        <p>When buyer and target compete, exchanging competitively sensitive information before closing is an antitrust risk. ProductGap keeps the raw material inside the room and releases only a capability-level report: no raw files, screenshots, verbatim quotes, prices, customers or roadmap dates. Both sides approve the prompt and receive the same output. Have your antitrust counsel confirm the setup for your deal.</p>
+        <p>When buyer and seller compete, exchanging competitively sensitive information before closing is an antitrust risk. ProductGap keeps the raw material inside the room and releases only a capability-level report: no raw files, screenshots, verbatim quotes, prices, customers or roadmap dates. Both sides approve the prompt and receive the same output. Have your antitrust counsel confirm the setup for your deal.</p>
       </div>
     </section>
 
