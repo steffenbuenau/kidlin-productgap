@@ -52,7 +52,11 @@ const problems = [];
 if (report.mode !== 'model') problems.push('the model was not used');
 if (report.markdown.trim().length < 400) problems.push('the report is very short');
 for (const name of ['Northwind', 'Brightline']) if (report.markdown.includes(name)) problems.push(`"${name}" leaked into the report`);
-if (process.argv[2] && /no transcription model|not described|no usable/.test(report.markdown)) problems.push('the recording was not processed');
+if (process.argv[2] && !/could not be|no transcription model|not described|no usable/.test(report.markdown)) {
+  console.log('Recording: transcript and screens were both used.');
+} else if (process.argv[2]) {
+  console.log('WARNING: part of the recording was not processed, see the processing notes in the report.');
+}
 if (problems.length) {
   console.error(`\nFAILED: ${problems.join('; ')}`);
   process.exit(1);

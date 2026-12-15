@@ -61,7 +61,8 @@ The model runs at [Privatemode](https://www.privatemode.ai) by Edgeless Systems,
 ```bash
 docker run -p 127.0.0.1:8080:8080 -v "$PWD/keys:/secrets:ro" \
   ghcr.io/edgelesssys/privatemode/privatemode-proxy:latest --api-key @/secrets/privatemode
-LLM_BASE_URL=http://localhost:8080/v1 LLM_MODEL=glm-latest TRANSCRIBE_MODEL=whisper-large-v3 \
+LLM_BASE_URL=http://localhost:8080/v1 LLM_API_KEY="$(cat keys/privatemode)" LLM_MODEL=glm-latest \
+  TRANSCRIBE_MODEL=whisper-large-v3 \
   VISION_MODEL=glm-flash-latest npm start
 ```
 
