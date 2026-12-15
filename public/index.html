@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kidlin ProductGap · Product gap analysis without showing your cards</title>
+  <meta name="description" content="A confidential clean room for M&A practitioners: buyer and target upload product material, a fixed anonymous prompt produces the product gap analysis, and only the report leaves.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/"><span class="mark" aria-hidden="true"></span>Kidlin <strong>ProductGap</strong></a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#/" data-tab="overview">Overview</a>
+      <a href="#/room" data-tab="room">Deal room</a>
+      <a href="#/privacy" data-tab="privacy">Privacy</a>
+      <a href="#/imprint" data-tab="imprint">Imprint</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Overview -->
+    <section id="tab-overview" class="tab">
+      <div class="hero">
+        <p class="eyebrow">For M&amp;A practitioners</p>
+        <h1>Map the product gap before either side shows its cards.</h1>
+        <p class="lead">Every software deal needs a feature comparison, and every target is reluctant to hand its demos, docs and roadmap to a buyer. Kidlin ProductGap is a neutral clean room: both sides upload, an anonymous product review runs, and only the report comes out. Weeks of back and forth become one afternoon.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#/room">Open a deal room</a>
+          <a class="btn ghost" href="#/privacy">How your data is protected</a>
+        </div>
+      </div>
+
+      <div class="grid three">
+        <div class="card">
+          <h3>The deadlock</h3>
+          <p>The buyer needs to know where the products overlap. The target won't share screen recordings and architecture with a potential acquirer, and the buyer won't reveal its own roadmap. The deal stalls on a spreadsheet nobody wants to fill in.</p>
+        </div>
+        <div class="card">
+          <h3>The clean room</h3>
+          <p>Each party uploads into a sealed room. Neither side ever sees the other's files. The model reads each side separately, then compares only the extracted feature catalogs.</p>
+        </div>
+        <div class="card">
+          <h3>The outcome</h3>
+          <p>An anonymous gap analysis: feature map, distinctive strengths, overlap and open diligence questions. Uploads are deleted and both sides receive a deletion receipt.</p>
+        </div>
+      </div>
+
+      <h2 class="section-title">How it works</h2>
+      <ol class="steps">
+        <li><span>1</span><div><strong>Party A opens a room</strong> and uploads product documents: terms of service, product sheets, architecture charts, Q&amp;A notes.</div></li>
+        <li><span>2</span><div><strong>Party B gets an email</strong> with a private link, and uploads its documents and product videos.</div></li>
+        <li><span>3</span><div><strong>Both sides press Go.</strong> The analysis only starts once both have agreed to the exact prompt, identified by its fingerprint.</div></li>
+        <li><span>4</span><div><strong>The report is shared</strong> with both parties. All uploads and keys are destroyed.</div></li>
+      </ol>
+
+      <h2 class="section-title">Plans</h2>
+      <div class="grid two">
+        <div class="card plan">
+          <h3>Free</h3>
+          <p class="price">€0</p>
+          <ul>
+            <li>Fixed anonymous product review prompt</li>
+            <li>Documents from Party A, documents and videos from Party B</li>
+            <li>Report for both sides, deletion receipt</li>
+          </ul>
+        </div>
+        <div class="card plan pro">
+          <h3>Pro</h3>
+          <p class="price">€50 <small>per deal room</small></p>
+          <ul>
+            <li>Everything in Free</li>
+            <li>Edit the analysis prompt to match your own capability map</li>
+            <li>Both sides see and approve the edited prompt before it runs</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deal room -->
+    <section id="tab-room" class="tab" hidden>
+      <div id="room-root"></div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="tab-privacy" class="tab" hidden>
+      <h1>Privacy by structure, not by promise</h1>
+      <p class="lead">The design goal is simple: nobody except the analysis itself reads the inputs. Not the other party, and not us as the operator. The code is open source so your security team can check what runs: <a id="repo-link" href="#" target="_blank" rel="noopener">view the source on GitHub</a>.</p>
+
+      <figure class="chart">
+        <svg viewBox="0 0 960 470" role="img" aria-labelledby="chart-title chart-desc">
+          <title id="chart-title">How data flows through Kidlin ProductGap</title>
+          <desc id="chart-desc">Party A and Party B encrypt their uploads. Inside the clean room each side's material is read separately into a feature catalog, the catalogs are compared, an output gate removes names, and only the report leaves. Keys and files are then destroyed.</desc>
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a94a6"/></marker>
+          </defs>
+          <!-- parties -->
+          <g class="node"><rect x="20" y="70" width="170" height="96" rx="10"/><text x="38" y="102" class="h">Party A</text><text x="38" y="126">Documents</text><text x="38" y="146">Encrypted on upload</text></g>
+          <g class="node"><rect x="20" y="250" width="170" height="96" rx="10"/><text x="38" y="282" class="h">Party B</text><text x="38" y="306">Documents and videos</text><text x="38" y="326">Encrypted on upload</text></g>
+          <!-- clean room -->
+          <g class="room"><rect x="270" y="30" width="470" height="410" rx="14"/><text x="292" y="62" class="h">Clean room</text><text x="718" y="62" text-anchor="end" class="q">key held in memory only</text></g>
+          <g class="node"><rect x="292" y="84" width="196" height="76" rx="10"/><text x="308" y="114" class="h">Catalog A</text><text x="308" y="138">Read in its own context</text></g>
+          <g class="node"><rect x="292" y="256" width="196" height="76" rx="10"/><text x="308" y="286" class="h">Catalog B</text><text x="308" y="310">Read in its own context</text></g>
+          <g class="node"><rect x="526" y="170" width="192" height="76" rx="10"/><text x="542" y="200" class="h">Comparison</text><text x="542" y="224">Uses the agreed prompt</text></g>
+          <g class="node accent"><rect x="526" y="290" width="192" height="76" rx="10"/><text x="542" y="320" class="h">Output gate</text><text x="542" y="344">Removes names, emails</text></g>
+          <g class="node quiet"><rect x="292" y="370" width="426" height="50" rx="10"/><text x="308" y="401">Then: files deleted, key zeroised, receipts issued</text></g>
+          <!-- outputs -->
+          <g class="node accent"><rect x="790" y="290" width="150" height="76" rx="10"/><text x="806" y="320" class="h">Report</text><text x="806" y="344">The only output</text></g>
+          <!-- arrows -->
+          <g class="edges">
+            <path d="M190 118H292" marker-end="url(#arr)"/>
+            <path d="M190 298H292" marker-end="url(#arr)"/>
+            <path d="M488 122H606V170" marker-end="url(#arr)"/>
+            <path d="M488 294H508V208H526" marker-end="url(#arr)"/>
+            <path d="M622 246V290" marker-end="url(#arr)"/>
+            <path d="M718 328H790" marker-end="url(#arr)"/>
+          </g>
+          <text x="200" y="108" class="q">ciphertext</text>
+          <text x="200" y="288" class="q">ciphertext</text>
+        </svg>
+        <figcaption>Each side's material is read in isolation. Only the two feature catalogs meet, so instructions hidden in one side's file cannot pull the other side's material into the report.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>What this version does today</h3>
+          <ul>
+            <li>Files are encrypted with AES-256-GCM under a per-room key that exists only in server memory.</li>
+            <li>Neither party can see the other's file names or contents, only a count and total size.</li>
+            <li>The prompt is fingerprinted (SHA-256). Changing it resets both sides' Go.</li>
+            <li>After the report, uploads are deleted and the key is zeroised. Both sides get a receipt with file fingerprints.</li>
+            <li>Rooms expire after 24 hours even if no analysis ran.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What comes next</h3>
+          <ul>
+            <li>Run the clean room inside a confidential VM with a confidential GPU (AMD SEV-SNP or Intel TDX, NVIDIA confidential computing) in an EU region.</li>
+            <li>Remote attestation: your browser checks the hardware proof before it releases your key.</li>
+            <li>Client-side encryption, so the operator only ever handles ciphertext.</li>
+            <li>Reproducible builds and a public log of every released version.</li>
+            <li>Line-by-line approval of the report by each side before release.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">This is a first iteration. Until the confidential computing deployment is live, protection relies on the operator running this open-source code as published. Use demo tenants and non-production data in recordings.</p>
+    </section>
+
+    <!-- Imprint -->
+    <section id="tab-imprint" class="tab" hidden>
+      <h1>Imprint</h1>
+      <div class="card imprint" id="imprint"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="footer-company">Kidlin Strategy GmbH</span> · <a href="#/imprint">Imprint</a> · <a href="#/privacy">Privacy</a> · <a id="footer-repo" href="#" target="_blank" rel="noopener">Open source</a>
+  </footer>
+
+  <div id="modal" class="modal" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

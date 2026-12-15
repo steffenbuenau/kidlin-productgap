@@ -1,0 +1,22 @@
+{
+  "name": "kidlin-productgap",
+  "version": "0.1.0",
+  "description": "Confidential clean room for M&A product gap analysis (first iteration)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mammoth": "^1.13.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7",
+    "pdf-parse": "^2.4.5"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}
