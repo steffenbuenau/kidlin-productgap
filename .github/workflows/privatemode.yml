@@ -59,10 +59,11 @@ jobs:
           docker run -d --name privatemode -p 127.0.0.1:8080:8080 \
             -v "$RUNNER_TEMP/pm-key:/secrets:ro" -v "$PWD/out/attestation:/workspace" \
             "$PROXY_IMAGE" --api-key @/secrets/key --workspace /workspace
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8080/v1/models -o out/models.json; then break; fi
+          for i in $(seq 1 20); do
+            if curl -fsS -H "Authorization: Bearer $PRIVATEMODE_API_KEY" http://127.0.0.1:8080/v1/models -o out/models.json; then break; fi
             sleep 2
           done
+          test -s out/models.json || { echo "::error::The proxy did not answer. See the proxy log step."; exit 1; }
           echo "Models served by the attested deployment:"
           python3 -c 'import json;print("\n".join(sorted(m["id"] for m in json.load(open("out/models.json"))["data"])))'
           docker inspect --format '{{index .RepoDigests 0}}' "$PROXY_IMAGE" > out/attestation/proxy-image.txt
@@ -70,6 +71,9 @@ jobs:
       - name: Run the clean-room analysis through the proxy
         env:
           LLM_BASE_URL: http://127.0.0.1:8080/v1
+          # The proxy needs the key for attestation and the request needs it for billing.
+          # It only travels to the proxy on localhost; GitHub masks it in logs.
+          LLM_API_KEY: ${{ secrets.PRIVATEMODE_API_KEY }}
           LLM_MODEL: glm-latest
           VISION_MODEL: glm-flash-latest
           TRANSCRIBE_MODEL: whisper-large-v3
@@ -81,7 +85,7 @@ jobs:
 
       - name: Proxy log (attestation)
         if: always()
-        run: docker logs privatemode 2>&1 | grep -viE 'api.?key' | tail -60 || true
+        run: docker logs privatemode 2>&1 | tail -80 || true
 
       - name: Keep the report and attestation evidence
         if: always()
