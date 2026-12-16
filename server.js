@@ -8,7 +8,8 @@ import { RoomStore, sha256 } from './lib/store.js';
 import { classify } from './lib/extract.js';
 import { runAnalysis } from './lib/analysis.js';
 import { sendInvite } from './lib/mailer.js';
-import { initEnclave, attestationView, unsealUpload } from './lib/enclave.js';
+import { initEnclave, attestationView, unsealUpload, signJws, enclaveIdentity } from './lib/enclave.js';
+import { certificatePayload } from './public/shared/certificate.js';
 import { enforceEgress } from './lib/egress.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -185,7 +186,15 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
           room.error = 'The analysis failed. Your files have been deleted; please open a new room.';
           console.error('[analysis] failed:', err.message);
         })
-        .finally(() => store.shred(room, room.status === 'done' ? 'analysis complete' : 'analysis failed'));
+        .finally(async () => {
+          await store.shred(room, room.status === 'done' ? 'analysis complete' : 'analysis failed');
+          try {
+            room.certificate = signJws(await certificatePayload(room, enclaveIdentity()));
+            store.event(room, 'Session certificate signed');
+          } catch (err) {
+            console.error('[certificate] signing failed:', err.message);
+          }
+        });
     }
     res.json(store.view(room, req.party));
   });

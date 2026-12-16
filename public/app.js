@@ -2,7 +2,9 @@
 
 import { demoApi } from './demo.js';
 import { SAMPLE_REPORT } from './shared/sample.js';
-import { checkCleanRoom, cleanRoomState, sealFiles, attestationHtml } from './attest.js';
+import { checkCleanRoom, cleanRoomState, sealFiles, attestationHtml, trustDocument, maaKeys } from './attest.js';
+import { verifyCertificate, filesDigest, sha256Hex, certificateFileName } from './shared/certificate.js';
+import { decodeJwt } from './shared/verify.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -31,11 +33,12 @@ async function api(path, opts = {}) {
 
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
-  const tab = ['room', 'sample', 'privacy', 'imprint'].includes(parts[0]) ? parts[0] : 'overview';
+  const tab = ['room', 'sample', 'privacy', 'imprint', 'verify'].includes(parts[0]) ? parts[0] : 'overview';
   document.querySelectorAll('.tab').forEach((s) => (s.hidden = s.id !== `tab-${tab}`));
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   clearInterval(pollTimer);
   if (tab === 'sample') $('#sample-report').innerHTML = markdown(SAMPLE_REPORT);
+  if (tab === 'verify') renderVerify();
   if (tab === 'room') {
     if (parts[1] && parts[2]) {
       if (current?.id !== parts[1]) inviteLink = null;
@@ -93,8 +96,9 @@ async function loadRoom() {
     const editing = document.activeElement?.matches?.('#room-root textarea, #room-root input') || !$('#modal').hidden;
     if (!editing) renderRoom(room);
     clearTimeout(pollTimer);
-    if (room.status === 'running' || room.status === 'collecting') {
-      pollTimer = setTimeout(loadRoom, room.status === 'running' ? 2000 : 5000);
+    const awaitingCertificate = !DEMO && ['done', 'failed'].includes(room.status) && !room.certificate;
+    if (room.status === 'running' || room.status === 'collecting' || awaitingCertificate) {
+      pollTimer = setTimeout(loadRoom, room.status === 'collecting' ? 5000 : 2000);
     }
   } catch (err) {
     $('#room-root').innerHTML = `<div class="banner error">${esc(err.message)}</div><p><a href="#/room">Open a new room</a></p>`;
@@ -168,12 +172,14 @@ function renderRoom(room) {
     </div>`}
 
     ${room.receipt ? renderReceipt(room) : ''}
+    ${room.certificate ? renderCertificate(room) : ''}
 
     <details class="card" style="margin-top:1rem"><summary><strong>Room activity</strong></summary>
       <ul class="files">${room.log.map((l) => `<li><span>${esc(l.text)}</span><span class="muted">${new Date(l.at).toLocaleString()}</span></li>`).join('')}</ul>
     </details>`;
 
   $('#copy-own').onclick = (e) => copy(location.href, e.target);
+  wireCertificate(room);
   if (!busy) wireRoom(room);
 }
 
@@ -217,6 +223,89 @@ function renderReceipt(room) {
       <ul class="files">${r.files.map((f) => `<li><span>${fmtBytes(f.bytes)}</span><code>${esc(f.sha256)}</code></li>`).join('')}</ul>
       <p class="muted">Prompt <span class="hash">${esc(r.promptSha256)}</span><br>Report <span class="hash">${esc(r.reportSha256 || 'none')}</span><br>Receipt <span class="hash">${esc(r.receiptSha256)}</span></p>
     </div>`;
+}
+
+function renderCertificate(room) {
+  const payload = decodeJwt(room.certificate).payload;
+  return `
+    <div class="card stack" style="margin-top:1rem">
+      <h3>Session certificate</h3>
+      <p>The clean room signed a record of this room: the release that ran, the prompt and report fingerprints, a fingerprint of each side's files, and when the files were destroyed. Both sides get the same certificate. ${payload.cleanRoom.attestationMode === 'skr' ? 'Its signing key can only be used inside the attested clean room.' : '<strong>This server runs without hardware attestation, so the certificate is for testing only.</strong>'}</p>
+      <div class="row"><button class="btn primary" id="cert-download">Download certificate</button><a class="btn ghost" href="#/verify">Check a certificate</a></div>
+    </div>`;
+}
+
+function wireCertificate(room) {
+  const btn = $('#cert-download');
+  if (!btn) return;
+  btn.onclick = () => {
+    const payload = decodeJwt(room.certificate).payload;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([room.certificate], { type: 'application/jose' }));
+    a.download = certificateFileName(payload);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+
+// ---------- check a certificate ----------
+
+function renderVerify() {
+  const root = $('#verify-root');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+  root.innerHTML = `
+    <div class="card stack">
+      <p>Anyone can check a session certificate here, without an account. Your browser does the check itself: it loads the published releases from GitHub and the signing keys of Microsoft Azure Attestation, and nothing you select here is uploaded.</p>
+      <label>Certificate (.jws)<input type="file" id="v-cert" accept=".jws,.txt,application/jose"></label>
+      <label>Optional: your original files, to confirm they are the ones that were analysed<input type="file" id="v-files" multiple></label>
+      <div class="row"><button class="btn primary" id="v-run">Check</button></div>
+      <div id="v-out"></div>
+    </div>`;
+  $('#v-run').onclick = async () => {
+    const out = $('#v-out');
+    const certFile = $('#v-cert').files[0];
+    if (!certFile) return (out.innerHTML = '<div class="banner error">Choose a certificate file first.</div>');
+    out.innerHTML = '<p class="muted">Checking…</p>';
+    try {
+      const [jws, trust] = await Promise.all([certFile.text(), trustDocument()]);
+      let attested = false;
+      try {
+        attested = decodeJwt(jws.trim()).payload?.cleanRoom?.attestationMode === 'skr';
+      } catch {
+        // not a JWS: verifyCertificate says so
+      }
+      const jwks = attested ? await maaKeys(trust.maaIssuer) : { keys: [] };
+      const r = await verifyCertificate(jws, trust, jwks);
+      const p = r.payload;
+      let filesLine = '';
+      const own = [...$('#v-files').files];
+      if (p && own.length) {
+        const digest = await filesDigest(await Promise.all(own.map(async (f) => sha256Hex(await f.arrayBuffer()))));
+        const side = ['A', 'B'].find((k) => p.inputs?.[k]?.digest === digest);
+        filesLine = side
+          ? `<p><strong>Your ${own.length} file(s) match what ${side === 'A' ? 'Party A (buyer)' : 'Party B (seller)'} uploaded.</strong></p>`
+          : `<p><strong>Your ${own.length} file(s) do not match either side's uploads.</strong> Select exactly the files you uploaded, all of them.</p>`;
+      }
+      out.innerHTML = `
+        <div class="banner ${r.ok ? '' : 'error'}">${r.ok
+          ? `Valid. Signed inside the attested clean room running ${r.release ? `<a href="https://github.com/steffenbuenau/kidlin-productgap/releases/tag/${esc(r.release.tag)}" target="_blank" rel="noopener">${esc(r.release.tag)}</a>` : 'a published release'}${r.signingKeySource === 'key-vault-hsm' ? ', with the key that Key Vault releases only to that release' : ''}.`
+          : `Not valid: ${r.problems.map(esc).join(' ')}`}</div>
+        ${p ? `<ul class="files">
+          <li><span>Room</span><code>${esc(p.room)}</code></li>
+          <li><span>Outcome</span><span>${esc(p.outcome)}</span></li>
+          <li><span>Analysis started</span><span>${p.timeline?.analysisStarted ? new Date(p.timeline.analysisStarted).toLocaleString() : 'not started'}</span></li>
+          <li><span>Files destroyed</span><span>${p.timeline?.filesDestroyed ? new Date(p.timeline.filesDestroyed).toLocaleString() : 'unknown'}</span></li>
+          <li><span>Party A uploads</span><span>${p.inputs.A.files} file(s), ${fmtBytes(p.inputs.A.bytes)}</span></li>
+          <li><span>Party B uploads</span><span>${p.inputs.B.files} file(s), ${fmtBytes(p.inputs.B.bytes)}</span></li>
+          <li><span>Prompt</span><code>${esc(p.promptSha256)}</code></li>
+          <li><span>Report</span><code>${esc(p.reportSha256 || 'none')}</code></li>
+        </ul>` : ''}
+        ${filesLine}`;
+    } catch (e) {
+      out.innerHTML = `<div class="banner error">Could not complete the check: ${esc(e.message)}</div>`;
+    }
+  };
 }
 
 function renderReport(room) {

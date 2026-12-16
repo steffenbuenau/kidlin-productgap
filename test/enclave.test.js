@@ -4,17 +4,29 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { seal } from '../public/shared/sealed.js';
 
-// Stand-in for Microsoft's SKR sidecar: records the runtime data it was given.
+// Stand-in for Microsoft's SKR sidecar: records the runtime data it was given, and
+// releases a Key Vault key named after the policy hash.
+const POLICY = 'ab'.repeat(32);
+const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const TOKEN = `${enc({ alg: 'RS256' })}.${enc({ 'x-ms-sevsnpvm-hostdata': POLICY })}.c2ln`;
+const vaultKey = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'jwk' });
 let runtimeSeen = null;
+let releasedKid = null;
 const skr = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
-    runtimeSeen = JSON.parse(Buffer.from(JSON.parse(body).runtime_data, 'base64').toString());
+    const json = JSON.parse(body);
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ token: 'header.payload.signature' }));
+    if (req.url === '/key/release') {
+      releasedKid = json.kid;
+      return res.end(JSON.stringify({ key: JSON.stringify({ ...vaultKey, kty: 'RSA-HSM', kid: json.kid }) }));
+    }
+    runtimeSeen = JSON.parse(Buffer.from(json.runtime_data, 'base64').toString());
+    res.end(JSON.stringify({ token: TOKEN }));
   });
 });
 
@@ -46,8 +58,11 @@ after(async () => {
 test('attestation binds the upload key and sealed uploads are opened inside', async () => {
   const att = await (await fetch(`${base}/api/attestation`)).json();
   assert.equal(att.mode, 'skr');
-  assert.equal(att.token, 'header.payload.signature');
+  assert.equal(att.token, TOKEN);
   assert.equal(runtimeSeen.keys[0].x, att.publicKey, 'the sidecar was asked to bind the upload key');
+  assert.equal(releasedKid, `cr-${POLICY.slice(0, 24)}`, 'the signing key is named after the policy hash');
+  assert.equal(att.signingKey.source, 'key-vault-hsm');
+  assert.equal(runtimeSeen.keys[1].n, vaultKey.n, 'the released signing key is bound too');
 
   const room = await (
     await fetch(`${base}/api/rooms`, {

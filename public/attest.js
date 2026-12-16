@@ -19,6 +19,22 @@ async function getJson(url) {
   return r.json();
 }
 
+// The published releases, straight from GitHub (not from the clean room).
+let trustCache = null;
+export const trustDocument = () => (trustCache ||= getJson(TRUST_URL).catch((e) => ((trustCache = null), Promise.reject(e))));
+
+// Microsoft Azure Attestation's signing keys; relayed by the clean room if the
+// browser cannot fetch them directly. Returns the JWKS (and how it was obtained).
+export async function maaKeys(issuer, withSource = false) {
+  try {
+    const jwks = await getJson(`${issuer}/certs`);
+    return withSource ? { jwks, via: 'attestation service' } : jwks;
+  } catch {
+    const jwks = await getJson('/api/attestation/certs');
+    return withSource ? { jwks, via: 'relayed by the clean room' } : jwks;
+  }
+}
+
 export async function checkCleanRoom() {
   let att;
   try {
@@ -32,16 +48,9 @@ export async function checkCleanRoom() {
     return state;
   }
   try {
-    const trustDoc = await getJson(TRUST_URL);
+    const trustDoc = await trustDocument();
     const trust = { maaIssuer: trustDoc.maaIssuer, hostData: trustDoc.releases.map((r) => r.ccePolicySha256) };
-    let jwks;
-    let keysVia = 'attestation service';
-    try {
-      jwks = await getJson(`${trust.maaIssuer}/certs`);
-    } catch {
-      jwks = await getJson('/api/attestation/certs');
-      keysVia = 'relayed by the clean room';
-    }
+    const { jwks, via: keysVia } = await maaKeys(trust.maaIssuer, true);
     const result = await verifyAttestation(att, trust, jwks);
     const release = trustDoc.releases.find((r) => r.ccePolicySha256 === result.claims?.hostData) || null;
     state = { mode: 'skr', ok: result.ok, problems: result.problems, publicKey: att.publicKey, claims: result.claims, release, keysVia };

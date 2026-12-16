@@ -102,9 +102,17 @@ export async function verifyAttestation(attestation, trust, jwks, now = Date.now
     problems.push('The upload key is not the one bound to the attested enclave.');
   }
 
-  return { ok: problems.length === 0, problems, claims: { hostData, issuer: payload.iss, expires: payload.exp } };
+  const signingKey = keys.find((k) => k.kty === 'RSA' && k.kid === 'certificate-signing') || null;
+  return { ok: problems.length === 0, problems, claims: { hostData, issuer: payload.iss, expires: payload.exp, issuedAt: payload.iat, signingKey } };
 }
 
 // The runtime_data the container sends to the attestation sidecar. MAA reports it
 // back as the x-ms-runtime claim, and its hash is in the hardware report.
-export const runtimeData = (publicKey) => ({ keys: [{ kty: 'OKP', crv: 'X25519', kid: 'upload-sealing', x: publicKey }] });
+// With a signing key, its public part is bound too: session certificates signed by it
+// can then only come from this attested enclave.
+export const runtimeData = (publicKey, signingKey) => ({
+  keys: [
+    { kty: 'OKP', crv: 'X25519', kid: 'upload-sealing', x: publicKey },
+    ...(signingKey ? [{ kty: 'RSA', kid: 'certificate-signing', n: signingKey.n, e: signingKey.e }] : []),
+  ],
+});

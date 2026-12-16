@@ -70,6 +70,31 @@ jobs:
           GOT=$(base64 -d /tmp/policy.b64 | sha256sum | cut -d' ' -f1)
           echo "published: $WANT"; echo "generated: $GOT"
           if [ "$GOT" != "$WANT" ]; then echo "::error::The policy does not match the published trust record."; exit 1; fi
+      - name: Create this release's signing key in the Key Vault HSM
+        # RSA-HSM key, exportable only under an immutable release policy: Key Vault
+        # hands it out only to an enclave whose Azure Attestation token shows this
+        # release's policy hash. The name is derived from the hash (lib/enclave.js).
+        shell: bash
+        env:
+          WANT: ${{ steps.rel.outputs.hostdata }}
+        run: |
+          KV=$(az keyvault list -g "$RG" --query "[0].name" -o tsv)
+          NAME="cr-${WANT:0:24}"
+          if az keyvault key show --vault-name "$KV" -n "$NAME" -o none 2>/dev/null; then
+            echo "Signing key $NAME already exists."
+          else
+            cat > /tmp/release-policy.json <<JSON
+          {"version":"1.0.0","anyOf":[{"authority":"https://sharedneu.neu.attest.azure.net","allOf":[
+            {"claim":"x-ms-sevsnpvm-hostdata","equals":"$WANT"},
+            {"claim":"x-ms-compliance-status","equals":"azure-compliant-uvm"},
+            {"claim":"x-ms-sevsnpvm-is-debuggable","equals":"false"}]}]}
+          JSON
+            az keyvault key create --vault-name "$KV" -n "$NAME" --kty RSA-HSM --size 3072 --ops sign verify \
+              --exportable true --immutable true --policy @/tmp/release-policy.json --tags release="${{ steps.rel.outputs.tag }}" -o none
+            echo "Created signing key $NAME bound to policy $WANT."
+          fi
+          echo "### Signing key" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$NAME\` in \`$KV\`, released only to policy \`$WANT\`." >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         shell: bash
         env:
@@ -81,3 +106,11 @@ jobs:
             --parameters appImage="$IMAGE" identityId="$IDENTITY_ID" ccePolicy="$(cat /tmp/policy.b64)" \
                          privatemodeApiKey="$PRIVATEMODE_API_KEY" \
             --query properties.outputs.url.value -o tsv
+      - name: Check the public IP the mail relay trusts
+        shell: bash
+        run: |
+          IP=$(az container show -g "$RG" -n kidlin-cleanroom --query ipAddress.ip -o tsv)
+          echo "Clean room IP: $IP"
+          if [ "$IP" != "40.127.227.55" ]; then
+            echo "::warning::The clean room IP changed to $IP. Update the Google Workspace SMTP relay allowlist (Admin console > Gmail > Routing > SMTP relay service) or invite emails will be refused."
+          fi

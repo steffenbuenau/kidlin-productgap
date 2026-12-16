@@ -158,6 +158,30 @@
                 {
                   "name": "PUBLIC_BASE_URL",
                   "value": "https://productgap.kidlin.com"
+                },
+                {
+                  "name": "AKV_ENDPOINT",
+                  "value": "kv-kidlin-2666cc4d.vault.azure.net"
+                },
+                {
+                  "name": "SMTP_HOST",
+                  "value": "smtp-relay.gmail.com"
+                },
+                {
+                  "name": "SMTP_PORT",
+                  "value": "587"
+                },
+                {
+                  "name": "SMTP_REQUIRE_TLS",
+                  "value": "1"
+                },
+                {
+                  "name": "SMTP_HELO",
+                  "value": "productgap.kidlin.com"
+                },
+                {
+                  "name": "MAIL_FROM",
+                  "value": "Kidlin ProductGap <noreply@kidlin.com>"
                 }
               ],
               "volumeMounts": [

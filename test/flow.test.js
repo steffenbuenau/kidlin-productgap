@@ -139,6 +139,13 @@ test('full flow: upload, invite, paid prompt edit, go, report, deletion', async 
   assert.equal(after.receipt.ciphertextDeleted, true);
   assert.equal(after.receipt.files.length, 2);
   assert.equal(after.receipt.otherPartyFileCount, 1);
+  // Both sides get the same signed session certificate.
+  const cert = JSON.parse(Buffer.from(after.certificate.split('.')[1], 'base64url').toString());
+  assert.equal(cert.room, id);
+  assert.equal(cert.inputs.A.files, 1);
+  assert.equal(cert.inputs.B.files, 2);
+  assert.equal(cert.deletion.ciphertextDeleted, true);
+  assert.equal(cert.cleanRoom.attestationMode, 'none');
   await assert.rejects(fs.access(path.join(dataDir, id)));
   assert.equal((await call(`/api/rooms/${id}/files`, { method: 'POST', token: tokenA, form: fileForm('late.txt', 'x') })).status, 409);
 });
