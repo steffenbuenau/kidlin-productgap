@@ -87,7 +87,9 @@ export async function verifyCertificate(jws, trustDoc, jwks) {
   if (header.alg !== 'RS256') problems.push(`Unexpected signature algorithm ${header.alg}.`);
   const cr = payload.cleanRoom || {};
   if (cr.attestationMode !== 'skr' || !cr.attestation) {
-    problems.push('The certificate comes from a development server without hardware attestation.');
+    problems.push(cr.attestationMode === 'demo'
+      ? 'This certificate comes from the browser demo, not from the attested clean room. Its format is real; its signature is not trusted.'
+      : 'The certificate comes from a development server without hardware attestation.');
     return { ok: false, problems, payload, release: null };
   }
   // The attestation as it stood when the certificate was issued.

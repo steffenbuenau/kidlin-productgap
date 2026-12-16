@@ -5,6 +5,7 @@
 import { DEFAULT_PROMPT } from './shared/prompts.js';
 import { COMPANY } from './shared/company.js';
 import { anonymise, demoReport } from './shared/report.js';
+import { certificatePayload, b64u } from './shared/certificate.js';
 
 const KEY = 'kidlin.demo.rooms';
 const TEXT_EXT = /\.(txt|md|csv|json|html?)$/i;
@@ -44,7 +45,21 @@ function view(room, party) {
     report: room.report,
     receipt: room.receipt && { ...room.receipt, files: room.receipt.files.filter((f) => f.party === party), otherPartyFileCount: room.receipt.files.filter((f) => f.party === other).length },
     log: room.log,
+    certificate: room.certificate || null,
   };
+}
+
+// Demo certificate: same format as the clean room's, signed with a key made in this
+// browser. The check page marks it as not attested, which is correct for the demo.
+async function demoCertificate(room) {
+  const alg = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+  const keys = await crypto.subtle.generateKey(alg, true, ['sign', 'verify']);
+  const identity = { mode: 'demo', hostData: null, attestation: null, uploadKey: null, signingKey: { kid: 'demo-browser', source: 'browser-demo' } };
+  const payload = await certificatePayload(room, identity);
+  const enc = (o) => b64u.encode(new TextEncoder().encode(JSON.stringify(o)));
+  const input = `${enc({ alg: 'RS256', typ: 'kidlin-session-certificate+jws', kid: 'demo-browser' })}.${enc(payload)}`;
+  const sig = new Uint8Array(await crypto.subtle.sign(alg.name, keys.privateKey, new TextEncoder().encode(input)));
+  return `${input}.${b64u.encode(sig)}`;
 }
 
 async function finish(room) {
@@ -70,6 +85,8 @@ async function finish(room) {
   receipt.receiptSha256 = await sha256(JSON.stringify(receipt));
   room.receipt = receipt;
   event(room, 'Uploaded file contents discarded');
+  room.certificate = await demoCertificate(room);
+  event(room, 'Session certificate signed (demo key)');
 }
 
 export async function demoApi(path, { method = 'GET', body, token, form } = {}) {
