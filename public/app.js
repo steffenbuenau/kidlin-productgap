@@ -203,7 +203,7 @@ function renderPrompt(room) {
   const a = room.you === 'A';
   if (room.canEditPrompt) {
     return `
-      <p class="muted">Pro is unlocked (demo payment ${esc(room.payment?.reference)}). Edit the prompt below. The seller sees the prompt and must press Go for this exact version.</p>
+      <p class="muted">Prompt editing is unlocked. Edit the prompt below. The seller sees the prompt and must press Go for this exact version.</p>
       <textarea id="prompt">${esc(room.prompt)}</textarea>
       <div class="row"><button class="btn" id="save-prompt">Save prompt</button><span id="prompt-msg" class="muted"></span></div>`;
   }
@@ -396,22 +396,22 @@ document.addEventListener('click', (e) => {
   });
 });
 
-// ---------- dummy checkout ----------
+// ---------- price test: the button shows a price, but prompt editing is free ----------
 
 function openCheckout() {
   const modal = $('#modal');
   modal.hidden = false;
   modal.innerHTML = `
     <div class="dialog stack" role="dialog" aria-modal="true" aria-labelledby="co-title">
-      <h3 id="co-title">Unlock Pro for this product gap room</h3>
-      <p><strong>€${cfg.priceEur}.00</strong> · one-time · payee ${esc(cfg.company.name)}</p>
-      <div class="banner warn">Demo checkout. No payment details are collected and no money is charged.</div>
-      <div class="row"><button class="btn primary" id="co-pay">Pay €${cfg.priceEur} (demo)</button><button class="btn ghost" id="co-cancel">Cancel</button></div>
+      <h3 id="co-title">This was a test, the functionality is also free</h3>
+      <p>Nothing is charged. Continue to edit the prompt for this room.</p>
+      <div class="row"><button class="btn primary" id="co-pay">Continue</button><button class="btn ghost" id="co-cancel">Cancel</button></div>
       <p id="co-msg" class="muted"></p>
     </div>`;
   $('#co-cancel').onclick = () => (modal.hidden = true);
+  $('#co-pay').focus();
   $('#co-pay').onclick = async () => {
-    $('#co-msg').textContent = 'Processing…';
+    $('#co-msg').textContent = 'Unlocking…';
     try {
       await api(`/api/rooms/${current.id}/checkout`, { method: 'POST', token: current.token });
       modal.hidden = true;

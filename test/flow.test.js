@@ -107,7 +107,7 @@ test('full flow: upload, invite, paid prompt edit, go, report, deletion', async 
   assert.equal((await call(`/api/rooms/${id}/go`, { method: 'POST', token: tokenB })).json.me.go, true);
   const paid = await call(`/api/rooms/${id}/checkout`, { method: 'POST', token: tokenA });
   assert.equal(paid.json.plan, 'paid');
-  assert.equal(paid.json.payment.amountEur, 50);
+  assert.equal(paid.json.payment.amountEur, 0);
   const edited = await call(`/api/rooms/${id}/prompt`, { method: 'PUT', token: tokenA, body: { prompt: 'Compare Product A and Product B for reporting features only.' } });
   assert.equal(edited.status, 200);
   assert.equal(edited.json.other.go, false);

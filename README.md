@@ -20,7 +20,7 @@ Kidlin ProductGap is a neutral clean room for M&A practitioners. Both sides uplo
 | Free | €0 | Fixed anonymous product review prompt |
 | Pro | €50 per deal room | Edit the prompt to match your own capability map; both sides approve the edited version |
 
-The €50 checkout in this version is a **dummy**: it unlocks Pro and records a demo receipt, but collects no payment data and charges nothing.
+The €50 button is a price test: clicking it explains that prompt editing is free in this version and unlocks it. Nothing is charged and no payment data is collected.
 
 ## Privacy
 

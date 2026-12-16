@@ -136,8 +136,8 @@ export async function demoApi(path, { method = 'GET', body, token, form } = {}) 
   if (action === 'checkout') {
     if (party !== 'A') throw fail(403, 'Only Party A can do this');
     room.plan = 'paid';
-    room.payment = room.payment || { provider: 'dummy', amountEur: 50, payee: COMPANY.name, reference: `DEMO-${rid(4).toUpperCase()}`, paidAt: now() };
-    event(room, 'Pro unlocked (demo payment of €50)');
+    room.payment = room.payment || { provider: 'none', amountEur: 0, note: 'price test, prompt editing is free', unlockedAt: now() };
+    event(room, 'Prompt editing unlocked (free)');
     return commit();
   }
   if (action === 'prompt') {

@@ -1,6 +1,5 @@
 import express from 'express';
 import multer from 'multer';
-import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, company, llmConfigured, smtpConfigured } from './lib/config.js';
@@ -142,19 +141,13 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
     res.json({ delivered, inviteLink: delivered ? null : link, ...(mailError ? { mailError } : {}) });
   });
 
-  // Dummy checkout: unlocks prompt editing for this room. No money moves.
+  // Price test: the button shows a price, but prompt editing is free. Nothing is charged.
   app.post('/api/rooms/:id/checkout', auth, onlyA, collecting, (req, res) => {
     const room = req.room;
     if (room.plan !== 'paid') {
       room.plan = 'paid';
-      room.payment = {
-        provider: 'dummy',
-        amountEur: config.priceEur,
-        payee: company.name,
-        reference: `DEMO-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-        paidAt: new Date().toISOString(),
-      };
-      store.event(room, `Pro unlocked (demo payment of €${config.priceEur})`);
+      room.payment = { provider: 'none', amountEur: 0, note: 'price test, prompt editing is free', unlockedAt: new Date().toISOString() };
+      store.event(room, 'Prompt editing unlocked (free)');
     }
     res.json(store.view(room, 'A'));
   });
