@@ -107,6 +107,7 @@ jobs:
             'identityId': {'value': 'placeholder'},
             'privatemodeApiKey': {'value': 'placeholder'},
             'ccePolicy': {'value': ''},
+            'tlsCacheStorageKey': {'value': 'placeholder'},
           })
           json.dump(p, open('/tmp/params.json', 'w'))
           PY

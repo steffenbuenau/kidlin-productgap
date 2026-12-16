@@ -44,6 +44,12 @@
     "ccePolicy": {
       "type": "string",
       "defaultValue": ""
+    },
+    "tlsCacheStorageKey": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Access key of the Azure Files share that holds the encrypted TLS certificate cache (ciphertext only)."
+      }
     }
   },
   "variables": {
@@ -101,6 +107,14 @@
           {
             "name": "caddy-config",
             "emptyDir": {}
+          },
+          {
+            "name": "tls-cache",
+            "azureFile": {
+              "shareName": "tlscache",
+              "storageAccountName": "stkidlintls2666cc4d",
+              "storageAccountKey": "[parameters('tlsCacheStorageKey')]"
+            }
           }
         ],
         "containers": [
@@ -182,6 +196,18 @@
                 {
                   "name": "MAIL_FROM",
                   "value": "Kidlin ProductGap <noreply@kidlin.com>"
+                },
+                {
+                  "name": "TLS_CACHE_DIR",
+                  "value": "/tlscache"
+                },
+                {
+                  "name": "CADDY_DATA_DIR",
+                  "value": "/caddydata"
+                },
+                {
+                  "name": "TLS_CACHE_KEY",
+                  "value": "tls-cache"
                 }
               ],
               "volumeMounts": [
@@ -189,6 +215,14 @@
                   "name": "privatemode-key",
                   "mountPath": "/secrets",
                   "readOnly": true
+                },
+                {
+                  "name": "caddy-data",
+                  "mountPath": "/caddydata"
+                },
+                {
+                  "name": "tls-cache",
+                  "mountPath": "/tlscache"
                 }
               ]
             }
@@ -265,7 +299,7 @@
               "command": [
                 "/bin/sh",
                 "-c",
-                "printf '%s' \"$0\" > /config/Caddyfile && exec caddy run --adapter caddyfile --config /config/Caddyfile",
+                "i=0; while [ ! -f /data/.kidlin-restored ] && [ $i -lt 90 ]; do sleep 1; i=$((i+1)); done; printf '%s' \"$0\" > /config/Caddyfile && exec caddy run --adapter caddyfile --config /config/Caddyfile",
                 "{\n\temail s.buenau@kidlin.com\n\tadmin off\n}\nproductgap.kidlin.com {\n\treverse_proxy 127.0.0.1:3000\n}\n"
               ],
               "volumeMounts": [

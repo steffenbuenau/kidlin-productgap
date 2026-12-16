@@ -7,7 +7,10 @@ import { RoomStore, sha256 } from './lib/store.js';
 import { classify } from './lib/extract.js';
 import { runAnalysis } from './lib/analysis.js';
 import { sendInvite } from './lib/mailer.js';
-import { initEnclave, attestationView, unsealUpload, signJws, enclaveIdentity } from './lib/enclave.js';
+import { initEnclave, attestationView, unsealUpload, signJws, enclaveIdentity, releaseKeyJwk } from './lib/enclave.js';
+import { startTlsCache, MARKER } from './lib/tlscache.js';
+import fsp from 'node:fs/promises';
+import nodePath from 'node:path';
 import { certificatePayload } from './public/shared/certificate.js';
 import { enforceEgress } from './lib/egress.js';
 
@@ -18,6 +21,16 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
   await store.init();
   enforceEgress();
   await initEnclave();
+  // Restore Caddy's certificate before it starts (it waits for the marker file).
+  if (config.tlsCache.dataDir) {
+    if (config.attestation.mode === 'skr' && config.tlsCache.dir) {
+      startTlsCache({ cacheDir: config.tlsCache.dir, dataDir: config.tlsCache.dataDir, releaseKey: () => releaseKeyJwk(config.tlsCache.keyName) }).catch((e) =>
+        console.error('[tls-cache] failed:', e.message),
+      );
+    } else {
+      await fsp.writeFile(nodePath.join(config.tlsCache.dataDir, MARKER), new Date().toISOString()).catch(() => {});
+    }
+  }
   const app = express();
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxFileMb * 1024 * 1024, files: 20 } });
 

@@ -67,7 +67,8 @@ jobs:
           import json
           p = json.load(open('infra/cleanroom.parameters.json'))
           p['parameters'].update({'appImage': {'value': '$IMAGE'}, 'identityId': {'value': 'placeholder'},
-                                  'privatemodeApiKey': {'value': 'placeholder'}, 'ccePolicy': {'value': ''}})
+                                  'privatemodeApiKey': {'value': 'placeholder'}, 'ccePolicy': {'value': ''},
+                                  'tlsCacheStorageKey': {'value': 'placeholder'}})
           json.dump(p, open('/tmp/params.json', 'w'))
           PY
           if [ "${{ inputs.debug_logs }}" = "true" ]; then
@@ -106,6 +107,42 @@ jobs:
           fi
           echo "### Signing key" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$NAME\` in \`$KV\`, released only to policy \`$WANT\`." >> "$GITHUB_STEP_SUMMARY"
+      - name: Prepare the encrypted TLS certificate cache
+        # Azure Files share for the ciphertext, and the HSM key that encrypts it. Key
+        # Vault releases the key only to an enclave running a published release: the
+        # release policy lists the policy hashes of the newest 20 trust records.
+        shell: bash
+        env:
+          WANT: ${{ steps.rel.outputs.hostdata }}
+        run: |
+          SA=stkidlintls2666cc4d
+          if ! az storage account show -g "$RG" -n "$SA" -o none 2>/dev/null; then
+            az storage account create -g "$RG" -n "$SA" -l northeurope --sku Standard_LRS --kind StorageV2 \
+              --min-tls-version TLS1_2 --https-only true --allow-blob-public-access false -o none
+          fi
+          az storage share-rm create -g "$RG" --storage-account "$SA" -n tlscache --quota 1 -o none 2>/dev/null || true
+          KEY=$(az storage account keys list -g "$RG" -n "$SA" --query "[0].value" -o tsv)
+          echo "::add-mask::$KEY"
+          echo "TLS_CACHE_STORAGE_KEY=$KEY" >> "$GITHUB_ENV"
+          python3 - "$WANT" > /tmp/tls-cache-policy.json <<'PY'
+          import json, sys
+          hashes = [r['ccePolicySha256'] for r in json.load(open('docs/trust/releases.json'))['releases']][:20]
+          if sys.argv[1] not in hashes: hashes.insert(0, sys.argv[1])
+          rule = lambda h: {"authority": "https://sharedneu.neu.attest.azure.net", "allOf": [
+              {"claim": "x-ms-sevsnpvm-hostdata", "equals": h},
+              {"claim": "x-ms-compliance-status", "equals": "azure-compliant-uvm"},
+              {"claim": "x-ms-sevsnpvm-is-debuggable", "equals": "false"}]}
+          print(json.dumps({"version": "1.0.0", "anyOf": [rule(h) for h in hashes]}))
+          PY
+          KV=$(az keyvault list -g "$RG" --query "[0].name" -o tsv)
+          if az keyvault key show --vault-name "$KV" -n tls-cache -o none 2>/dev/null; then
+            az keyvault key set-attributes --vault-name "$KV" -n tls-cache --policy @/tmp/tls-cache-policy.json -o none
+          else
+            az keyvault key create --vault-name "$KV" -n tls-cache --kty RSA-HSM --size 3072 --ops encrypt decrypt \
+              --exportable true --policy @/tmp/tls-cache-policy.json -o none
+          fi
+          echo "### TLS certificate cache" >> "$GITHUB_STEP_SUMMARY"
+          echo "Key \`tls-cache\` released only to the published releases (newest 20), share \`$SA/tlscache\`." >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         shell: bash
         env:
@@ -118,7 +155,7 @@ jobs:
             if az deployment group create -g "$RG" -n "cleanroom-${{ steps.rel.outputs.tag }}" \
                 --template-file infra/cleanroom.json --parameters infra/cleanroom.parameters.json \
                 --parameters appImage="$IMAGE" identityId="$IDENTITY_ID" ccePolicy="$(cat /tmp/policy.b64)" \
-                             privatemodeApiKey="$PRIVATEMODE_API_KEY" \
+                             privatemodeApiKey="$PRIVATEMODE_API_KEY" tlsCacheStorageKey="${TLS_CACHE_STORAGE_KEY:-unused}" \
                 --query properties.outputs.url.value -o tsv 2>/tmp/deploy.err; then
               exit 0
             fi
