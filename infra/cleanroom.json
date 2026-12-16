@@ -263,12 +263,10 @@
             "properties": {
               "image": "[parameters('caddyImage')]",
               "command": [
-                "caddy",
-                "reverse-proxy",
-                "--from",
-                "productgap.kidlin.com",
-                "--to",
-                "127.0.0.1:3000"
+                "/bin/sh",
+                "-c",
+                "printf '%s' \"$0\" > /config/Caddyfile && exec caddy run --adapter caddyfile --config /config/Caddyfile",
+                "{\n\temail s.buenau@kidlin.com\n\tadmin off\n}\nproductgap.kidlin.com {\n\treverse_proxy 127.0.0.1:3000\n}\n"
               ],
               "volumeMounts": [
                 {
