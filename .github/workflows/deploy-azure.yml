@@ -10,6 +10,10 @@ on:
       release:
         description: 'Trust record tag to deploy (empty = newest in docs/trust/releases.json)'
         required: false
+      debug_logs:
+        description: 'DEBUG ONLY: allow container logs. The policy then differs from the trust record, so the browser check fails and no signing key is released. Redeploy without it afterwards.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -66,11 +70,18 @@ jobs:
                                   'privatemodeApiKey': {'value': 'placeholder'}, 'ccePolicy': {'value': ''}})
           json.dump(p, open('/tmp/params.json', 'w'))
           PY
+          if [ "${{ inputs.debug_logs }}" = "true" ]; then
+            az confcom acipolicygen -a infra/cleanroom.json --parameters /tmp/params.json --print-policy > /tmp/policy.b64
+            echo "::warning::Debug deploy: container logs are on and the policy is not the published one. Browsers will refuse uploads. Redeploy without debug_logs when done."
+            echo "### Debug deploy (logs on, not attested to a published release)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           az confcom acipolicygen -a infra/cleanroom.json --parameters /tmp/params.json --disable-stdio --print-policy > /tmp/policy.b64
           GOT=$(base64 -d /tmp/policy.b64 | sha256sum | cut -d' ' -f1)
           echo "published: $WANT"; echo "generated: $GOT"
           if [ "$GOT" != "$WANT" ]; then echo "::error::The policy does not match the published trust record."; exit 1; fi
       - name: Create this release's signing key in the Key Vault HSM
+        if: ${{ !inputs.debug_logs }}
         # RSA-HSM key, exportable only under an immutable release policy: Key Vault
         # hands it out only to an enclave whose Azure Attestation token shows this
         # release's policy hash. The name is derived from the hash (lib/enclave.js).
