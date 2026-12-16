@@ -48,6 +48,11 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
   const collecting = (req, res, next) =>
     req.room.status === 'collecting' ? next() : fail(res, 409, 'The analysis has already started');
 
+  const smtpReason = (err) =>
+    String([err.code, err.responseCode, err.response || err.message].filter(Boolean).join(' '))
+      .replace(/\s+/g, ' ')
+      .slice(0, 200);
+
   app.get('/api/config', (req, res) => {
     res.json({ company, githubUrl: config.githubUrl, priceEur: config.priceEur, llmConfigured: llmConfigured(), emailConfigured: smtpConfigured(), maxFileMb: config.maxFileMb });
   });
@@ -123,14 +128,18 @@ export async function createApp({ store = new RoomStore({ dataDir: config.dataDi
     if (!room.parties.A.files.length) return fail(res, 400, 'Upload at least one document first');
     const link = roomLink(req, room, 'B');
     let delivered = false;
+    let mailError = null;
     try {
       ({ delivered } = await sendInvite({ to: room.parties.B.email, toName: room.parties.B.name, fromName: room.parties.A.name, link }));
     } catch (err) {
-      console.error('[mail] sending failed:', err.message);
+      // The clean room has no log output, so the reason goes into the room's event log.
+      // It holds only the mail server's status line, never uploaded content.
+      mailError = smtpReason(err);
+      console.error('[mail] sending failed:', mailError);
     }
     room.parties.A.submitted = true;
-    store.event(room, delivered ? 'Invitation emailed to Party B' : 'Invitation prepared for Party B (email not configured)');
-    res.json({ delivered, inviteLink: delivered ? null : link });
+    store.event(room, delivered ? 'Invitation emailed to Party B' : mailError ? `Invitation email failed (${mailError}); share the link instead` : 'Invitation prepared for Party B (email not configured)');
+    res.json({ delivered, inviteLink: delivered ? null : link, ...(mailError ? { mailError } : {}) });
   });
 
   // Dummy checkout: unlocks prompt editing for this room. No money moves.
