@@ -193,3 +193,14 @@ a.tile:hover { border-color: var(--accent); }
 .code-links span { color: var(--muted); font-size: 0.92rem; }
 @media (max-width: 640px) { .code-links li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } }
 .status.live { background: var(--accent-soft); }
+
+/* Certificate check and certificate card */
+#verify-root .card { max-width: 760px; }
+#verify-root label { display: grid; gap: 0.35rem; }
+input[type=file] { width: 100%; padding: 0.7rem; border: 2px dashed var(--line); border-radius: 10px; background: #fbfcfd; font: inherit; font-size: 0.92rem; color: var(--muted); cursor: pointer; }
+input[type=file]:hover, input[type=file]:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+input[type=file]::file-selector-button { margin-right: 0.8rem; padding: 0.45rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+#v-out .banner { font-weight: 600; border-left: 4px solid var(--accent); }
+#v-out .banner.error { border-left-color: var(--danger); }
+#v-out .files li span:first-child { color: var(--muted); }
+.card:has(#cert-download) { border-left: 4px solid var(--accent); background: linear-gradient(90deg, var(--accent-soft), #fff 40%); }

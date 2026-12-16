@@ -34,7 +34,7 @@
           <ul class="proof">
             <li>Neither side sees the other's files</li>
             <li>Both sides approve the exact prompt</li>
-            <li>Inputs deleted, receipt issued</li>
+            <li>Inputs deleted, signed certificate issued</li>
           </ul>
         </div>
 
@@ -87,7 +87,7 @@
         <li><span>1</span><div><strong>Party A (buyer) opens the room</strong> and uploads product material: product sheets, architecture charts, API docs, Q&amp;A notes, demo recordings.</div></li>
         <li><span>2</span><div><strong>Party B (seller) gets a private link</strong>, sees that the buyer has already uploaded, and adds its own material.</div></li>
         <li><span>3</span><div><strong>Both sides press Go</strong> on the same prompt, identified by its fingerprint. Nothing runs until both have agreed.</div></li>
-        <li><span>4</span><div><strong>Both receive the same report.</strong> Uploads and keys are destroyed. Each side gets a deletion receipt.</div></li>
+        <li><span>4</span><div><strong>Both receive the same report.</strong> Uploads and keys are destroyed. Both get a signed certificate anyone can check.</div></li>
       </ol>
 
       <h2 class="section-title">Why the seller says yes</h2>
@@ -96,7 +96,7 @@
         <div class="card"><h3>Their strengths go on record</h3><p>What the seller shows in a demo is tagged as shown, not claimed. Differentiation becomes evidence that supports the valuation.</p></div>
         <div class="card"><h3>They control what runs</h3><p>They read the exact prompt before pressing Go. Change one word and both sides must approve again.</p></div>
         <div class="card"><h3>Only a capability report leaves</h3><p>The buyer sees a file count, never names or contents. No raw files, screenshots, verbatim quotes, prices, customers or roadmap dates leave the room.</p></div>
-        <div class="card"><h3>Deletion they can check</h3><p>After the run, files and the room key are destroyed. Both sides get a receipt with the fingerprints of their files. The code is open source.</p></div>
+        <div class="card"><h3>Deletion they can check</h3><p>After the run, files and keys are destroyed. The clean room signs a certificate with the fingerprints of each side's files, which anyone can <a href="#/verify">check in the browser</a>.</p></div>
       </div>
 
       <h2 class="section-title">Plans</h2>
@@ -107,7 +107,7 @@
           <ul>
             <li>Fixed standard product review prompt</li>
             <li>Documents and demo recordings from buyer and seller</li>
-            <li>Same report for both sides, deletion receipt</li>
+            <li>Same report for both sides, signed session certificate</li>
           </ul>
           <a class="btn" href="#/room">Start free</a>
         </div>
@@ -174,7 +174,7 @@
           <g class="node"><rect x="284" y="300" width="190" height="70" rx="10"/><text x="300" y="329" class="h">Catalog B</text><text x="300" y="352">Read in its own context</text></g>
           <g class="node"><rect x="512" y="196" width="202" height="70" rx="10"/><text x="528" y="225" class="h">Comparison</text><text x="528" y="248">Uses the agreed prompt</text></g>
           <g class="node accent"><rect x="512" y="300" width="202" height="70" rx="10"/><text x="528" y="329" class="h">Output gate</text><text x="528" y="352">Capability level only</text></g>
-          <g class="node quiet"><rect x="284" y="404" width="430" height="48" rx="10"/><text x="300" y="434">Then: files deleted, key destroyed, receipts issued</text></g>
+          <g class="node quiet"><rect x="284" y="404" width="430" height="48" rx="10"/><text x="300" y="434">Then: files deleted, keys destroyed, certificate signed</text></g>
           <g class="node ai"><rect x="784" y="96" width="160" height="96" rx="10"/><text x="800" y="126" class="h">Privatemode</text><text x="800" y="150">Confidential AI, EU</text><text x="800" y="170">Attested, encrypted</text></g>
           <g class="node accent"><rect x="784" y="300" width="160" height="70" rx="10"/><text x="800" y="329" class="h">Report</text><text x="800" y="352">The only output</text></g>
           <g class="edges">
@@ -204,17 +204,19 @@
             <li>Neither side sees the other's file names or contents, only a count and total size.</li>
             <li>Files are encrypted with AES-256-GCM under a per-room key that exists only in memory.</li>
             <li>The prompt is fingerprinted (SHA-256). Changing it resets both sides' Go.</li>
-            <li>After the report, uploads are deleted and the key is destroyed. Both sides get a receipt. Rooms expire after 7 days.</li>
+            <li>After the report, uploads are deleted and the key is destroyed. Rooms expire after 7 days.</li>
             <li>Every release is built twice and compared, signed with Sigstore, and its confidential policy hash is published in a public trust log.</li>
+            <li>Invitation emails go from noreply@kidlin.com.</li>
           </ul>
         </div>
         <div class="card">
-          <h3>Rolling out now</h3>
+          <h3>Proof after every room</h3>
           <ul>
-            <li>The room key is released only to the attested container by a hardware-backed key vault.</li>
-            <li>Signed session certificates and signed deletion receipts.</li>
-            <li>Invitation emails. Until then, the buyer copies the seller's link from the room.</li>
+            <li>The clean room signs a session certificate: the release that ran, the prompt and report fingerprints, a fingerprint of each side's files, and when the files were destroyed.</li>
+            <li>The signing key sits in a Key Vault HSM and is released only to the attested release, so a valid certificate can only come from inside the clean room.</li>
+            <li>Buyer and seller get the same certificate. Anyone can check it in their own browser, without an account.</li>
           </ul>
+          <p><a class="btn" href="#/verify">Check a certificate</a></p>
           <h3 class="later">Planned</h3>
           <ul>
             <li>Each side approves the report lines about its own product before release.</li>
@@ -230,7 +232,8 @@
         <p class="muted">Give these files to your security team. Each one is short and readable.</p>
         <ul class="code-links">
           <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/analysis.js" target="_blank" rel="noopener">lib/analysis.js</a><span>Two-stage analysis: each side read alone, then only catalogs compared</span></li>
-          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/store.js" target="_blank" rel="noopener">lib/store.js</a><span>Encryption at rest, deletion and receipts</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/store.js" target="_blank" rel="noopener">lib/store.js</a><span>Encryption at rest and deletion</span></li>
+          <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/public/shared/certificate.js" target="_blank" rel="noopener">public/shared/certificate.js</a><span>How a session certificate is checked</span></li>
           <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/public/shared/sealed.js" target="_blank" rel="noopener">public/shared/sealed.js</a><span>Sealing files in the browser</span></li>
           <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/public/shared/verify.js" target="_blank" rel="noopener">public/shared/verify.js</a><span>Attestation check in the browser</span></li>
           <li><a href="https://github.com/steffenbuenau/kidlin-productgap/blob/main/lib/egress.js" target="_blank" rel="noopener">lib/egress.js</a><span>The only hosts the clean room may reach</span></li>
@@ -247,7 +250,9 @@
 
     <!-- Imprint -->
     <section id="tab-verify" class="tab" hidden>
+      <p class="eyebrow">Proof</p>
       <h1>Check a session certificate</h1>
+      <p class="lead">Every finished room ends with a certificate signed inside the attested clean room. It shows which release ran, which files went in and when they were destroyed. Check one here before you rely on it.</p>
       <div id="verify-root"></div>
     </section>
 
