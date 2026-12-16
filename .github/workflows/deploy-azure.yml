@@ -101,11 +101,22 @@ jobs:
           PRIVATEMODE_API_KEY: ${{ secrets.PRIVATEMODE_API_KEY }}
           IMAGE: ${{ steps.rel.outputs.image }}
         run: |
-          az deployment group create -g "$RG" -n "cleanroom-${{ steps.rel.outputs.tag }}" \
-            --template-file infra/cleanroom.json --parameters infra/cleanroom.parameters.json \
-            --parameters appImage="$IMAGE" identityId="$IDENTITY_ID" ccePolicy="$(cat /tmp/policy.b64)" \
-                         privatemodeApiKey="$PRIVATEMODE_API_KEY" \
-            --query properties.outputs.url.value -o tsv
+          # public.ecr.aws sometimes refuses Azure's first pull with RegistryErrorResponse
+          # ("please retry later"). Retry that error only, up to three times.
+          for attempt in 1 2 3; do
+            if az deployment group create -g "$RG" -n "cleanroom-${{ steps.rel.outputs.tag }}" \
+                --template-file infra/cleanroom.json --parameters infra/cleanroom.parameters.json \
+                --parameters appImage="$IMAGE" identityId="$IDENTITY_ID" ccePolicy="$(cat /tmp/policy.b64)" \
+                             privatemodeApiKey="$PRIVATEMODE_API_KEY" \
+                --query properties.outputs.url.value -o tsv 2>/tmp/deploy.err; then
+              exit 0
+            fi
+            cat /tmp/deploy.err >&2
+            grep -q RegistryErrorResponse /tmp/deploy.err || exit 1
+            echo "::warning::Image registry refused the pull (attempt $attempt); retrying in 60 s"
+            sleep 60
+          done
+          exit 1
       - name: Check the public IP the mail relay trusts
         shell: bash
         run: |
