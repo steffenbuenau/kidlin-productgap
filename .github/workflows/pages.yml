@@ -1,4 +1,5 @@
-# Publishes public/ to GitHub Pages as a browser-only live demo.
+# Publishes public/ to GitHub Pages as a browser-only live demo, and the
+# LandingZone landing page (landingzone/) under /landingzone/.
 name: Deploy demo to GitHub Pages
 
 on:
@@ -24,8 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r public/. _site/
+          cp -r landingzone _site/landingzone
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
